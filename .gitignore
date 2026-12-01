@@ -1,0 +1,25 @@
+# Environnement et caches
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+cache/
+logs/
+*.aux
+*.log
+*.out
+
+# Données : jamais redistribuées (licences AkaCE / M3ED / CC BY-NC…). Reconstruire avec scripts/data/.
+data/raw/
+data/processed/*
+!data/processed/STATS.md
+# On garde les annotations démographiques produites par nous
+!data/demographics/
+
+# Article d'autrui et dépôt officiel cloné
+multimodal_emnlp_2026.pdf
+external/
+Enonce_Projet_UniMER_CPU.docx
+
+# AkaCE : même les étiquettes de test (y_true) ne sont pas redistribuées
+results/**/akace/

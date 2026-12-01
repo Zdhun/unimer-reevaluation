@@ -1,0 +1,6 @@
+W1125 09:46:50.462000 62186 .venv/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/236 [00:00<?, ?it/s]Loading weights: 100%|██████████| 236/236 [00:00<00:00, 7284.14it/s]
+[prototype s456] époque 1/3 perte=259.709 t=26s
+[prototype s456] époque 2/3 perte=243.624 t=46s
+[prototype s456] époque 3/3 perte=226.301 t=66s
+==> gemma-3-270m-it_prototype_s456.json acc=0.195 wF1=0.239 mF1=0.173 (68s)

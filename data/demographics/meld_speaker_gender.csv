@@ -1,0 +1,305 @@
+speaker,gender,source,n_utts,n_train,n_dev,n_test,emo_anger,emo_disgust,emo_fear,emo_joy,emo_neutral,emo_sadness,emo_surprise
+Joey,male,main6: personnage principal,2070,1510,149,411,238,49,51,370,982,125,255
+Ross,male,main6: personnage principal,2048,1458,217,373,256,46,54,342,992,155,203
+Rachel,female,main6: personnage principal,1955,1435,164,356,232,49,57,338,795,208,276
+Phoebe,female,main6: personnage principal,1797,1321,185,291,233,50,36,300,806,150,222
+Monica,female,main6: personnage principal,1782,1299,137,346,243,69,38,319,759,115,239
+Chandler,male,main6: personnage principal,1763,1283,101,379,195,59,74,251,876,102,206
+Janice,female,canon: personnage récurrent de la série,89,58,0,31,16,4,3,8,26,18,14
+Tag,male,canon: personnage récurrent de la série,60,41,7,12,4,0,0,10,35,4,7
+Carol,female,canon: personnage récurrent de la série,60,46,13,1,6,1,2,15,32,0,4
+Emily,female,canon: personnage récurrent de la série,59,43,0,16,13,0,2,6,27,4,7
+All,group,group: locuteurs multiples,51,33,10,8,2,5,0,15,19,2,8
+Mona,female,canon: personnage récurrent de la série,46,37,0,9,1,0,2,11,18,7,7
+Doug,male,canon: personnage récurrent de la série,44,35,0,9,1,0,0,27,15,1,0
+Joanna,female,canon: personnage récurrent de la série,38,25,7,6,4,0,1,13,15,2,3
+Frank,male,canon: personnage récurrent de la série,37,17,17,3,4,0,1,9,13,0,10
+Pete,male,canon: personnage récurrent de la série,37,30,0,7,1,1,1,8,25,1,0
+Susan,female,canon: personnage récurrent de la série,35,18,10,7,5,0,0,6,21,2,1
+Mark,male,canon: personnage récurrent de la série,35,30,1,4,1,0,4,5,17,2,6
+Richard,male,canon: personnage récurrent de la série,31,31,0,0,3,0,0,7,18,2,1
+Gunther,male,canon: personnage récurrent de la série,29,16,0,13,1,2,0,2,21,0,3
+Woman,female,role: titre/rôle genré,29,17,4,8,5,1,0,5,12,0,6
+Paul,male,canon: personnage récurrent de la série,29,18,0,11,4,0,0,4,17,3,1
+Danny,male,canon: personnage récurrent de la série,28,27,0,1,2,1,0,8,14,0,3
+Mr. Treeger,male,role: titre/rôle genré,27,25,0,2,8,1,0,3,13,2,0
+Mr. Geller,male,role: titre/rôle genré,26,24,0,2,1,0,0,4,12,2,7
+Phoebe Sr,female,canon: personnage récurrent de la série,26,18,0,8,1,0,0,1,13,6,5
+Mrs. Geller,female,role: titre/rôle genré,25,21,1,3,1,1,2,6,11,2,2
+Julie,female,canon: personnage récurrent de la série,24,24,0,0,1,0,2,3,14,0,4
+Elizabeth,female,canon: personnage récurrent de la série,24,22,1,1,1,0,1,9,7,1,5
+Eric,male,canon: personnage récurrent de la série,21,18,0,3,0,1,2,3,8,4,3
+Mike,male,canon: personnage récurrent de la série,21,9,0,12,1,0,0,1,18,0,1
+Director,unknown,unknown: nom ou rôle ambigu,21,5,0,16,2,0,0,3,14,1,1
+Man,male,role: titre/rôle genré,19,11,0,8,2,0,0,2,10,1,4
+Guy,male,role: titre/rôle genré,19,10,2,7,0,0,1,1,11,2,4
+Dr. Green,male,canon: personnage récurrent de la série,18,18,0,0,14,0,0,1,3,0,0
+Gary,male,canon: personnage récurrent de la série,18,8,3,7,1,0,0,5,9,0,3
+David,male,canon: personnage récurrent de la série,18,13,0,5,0,0,0,3,11,1,3
+Chip,male,canon: personnage récurrent de la série,18,17,0,1,0,0,0,3,13,0,2
+Lydia,female,canon: personnage récurrent de la série,17,11,0,6,5,1,0,0,10,0,1
+Barry,male,canon: personnage récurrent de la série,17,17,0,0,0,0,3,2,10,2,0
+Earl,male,canon: personnage récurrent de la série,17,17,0,0,1,0,0,2,7,6,1
+Kate,female,canon: personnage récurrent de la série,16,14,2,0,3,1,0,2,4,4,2
+Chloe,female,canon: personnage récurrent de la série,15,9,0,6,0,0,0,2,11,2,0
+Jill,female,canon: personnage récurrent de la série,15,11,0,4,4,0,0,2,9,0,0
+Nurse,unknown,unknown: nom ou rôle ambigu,15,8,0,7,0,0,0,0,14,0,1
+Dina,female,canon: personnage récurrent de la série,15,12,0,3,3,0,3,2,3,4,0
+Dana,unknown,unknown: nom ou rôle ambigu,15,9,0,6,2,2,0,2,2,3,4
+Janine,female,canon: personnage récurrent de la série,14,10,4,0,0,0,1,2,10,0,1
+Charlie,male,canon: personnage récurrent de la série,14,13,1,0,0,0,0,2,6,4,2
+Bonnie,female,canon: personnage récurrent de la série,14,4,0,10,1,0,0,6,6,0,1
+Leslie,female,canon: personnage récurrent de la série,14,4,0,10,0,0,1,7,4,1,1
+Tour Guide,unknown,unknown: nom ou rôle ambigu,13,4,0,9,1,0,0,0,12,0,0
+Steve,male,canon: personnage récurrent de la série,13,6,0,7,1,0,1,2,8,0,1
+Cassie,female,canon: personnage récurrent de la série,13,13,0,0,0,0,0,3,6,1,3
+Mr. Tribbiani,male,role: titre/rôle genré,13,13,0,0,0,0,0,0,9,1,3
+Joshua,male,canon: personnage récurrent de la série,13,13,0,0,0,0,1,1,11,0,0
+The Casting Director,unknown,unknown: nom ou rôle ambigu,13,12,0,1,1,0,0,1,11,0,0
+Kim,female,canon: personnage récurrent de la série,13,8,0,5,0,1,0,1,10,1,0
+Dr. Long,male,canon: personnage récurrent de la série,13,5,8,0,0,0,0,0,12,0,1
+Kristen,female,canon: personnage récurrent de la série,13,13,0,0,0,0,0,2,10,0,1
+Katie,female,canon: personnage récurrent de la série,12,12,0,0,1,0,1,5,3,0,2
+Ben,male,canon: personnage récurrent de la série,12,12,0,0,1,1,0,7,2,0,1
+Julio,male,canon: personnage récurrent de la série,12,12,0,0,0,0,0,1,7,1,3
+Cliff,male,canon: personnage récurrent de la série,12,9,2,1,1,0,0,0,7,1,3
+Russell,male,canon: personnage récurrent de la série,12,12,0,0,0,0,0,0,11,0,1
+Stanley,male,canon: personnage récurrent de la série,11,11,0,0,1,0,0,0,8,2,0
+Issac,male,canon: personnage récurrent de la série,11,11,0,0,0,0,0,1,10,0,0
+Duncan,male,canon: personnage récurrent de la série,11,8,0,3,0,0,0,3,7,0,1
+Bob,male,canon: personnage récurrent de la série,11,5,5,1,2,0,0,5,3,1,0
+Policeman,male,role: titre/rôle genré,11,11,0,0,0,0,0,0,11,0,0
+Kathy,female,canon: personnage récurrent de la série,11,10,0,1,0,0,0,1,9,0,1
+Flight Attendant,unknown,unknown: nom ou rôle ambigu,10,6,0,4,1,0,0,1,8,0,0
+The Director,unknown,unknown: nom ou rôle ambigu,10,8,0,2,0,0,0,3,5,1,1
+The Cooking Teacher,unknown,unknown: nom ou rôle ambigu,10,10,0,0,0,0,0,2,7,0,1
+Mischa,female,canon: personnage récurrent de la série,10,10,0,0,0,0,0,2,7,0,1
+Robert,male,canon: personnage récurrent de la série,10,10,0,0,1,0,0,0,2,5,2
+Ursula,female,canon: personnage récurrent de la série,10,8,2,0,1,0,0,1,8,0,0
+The Interviewer,unknown,unknown: nom ou rôle ambigu,10,10,0,0,0,0,0,0,10,0,0
+Roger,male,canon: personnage récurrent de la série,10,4,0,6,3,0,0,1,5,0,1
+Receptionist,unknown,unknown: nom ou rôle ambigu,10,10,0,0,1,0,0,2,6,1,0
+Estelle,female,canon: personnage récurrent de la série,9,2,7,0,0,0,0,1,5,1,2
+Mr. Heckles,male,canon: personnage récurrent de la série,9,9,0,0,2,0,0,1,3,0,3
+Isabella,female,canon: personnage récurrent de la série,9,9,0,0,1,0,0,1,6,0,1
+Joey/Drake,male,canon: personnage récurrent de la série,9,9,0,0,1,1,0,1,0,4,2
+Hypnosis Tape,unknown,unknown: nom ou rôle ambigu,9,0,0,9,0,0,0,0,9,0,0
+Mrs. Bing,female,role: titre/rôle genré,9,0,0,9,0,0,1,2,2,4,0
+Student,unknown,unknown: nom ou rôle ambigu,9,6,0,3,0,0,0,2,6,1,0
+Dr. Baldhara,male,canon: personnage récurrent de la série,9,9,0,0,0,1,0,0,8,0,0
+Krista,female,canon: personnage récurrent de la série,9,9,0,0,0,0,0,5,3,0,1
+Shelley,unknown,unknown: nom ou rôle ambigu,8,8,0,0,1,2,1,0,3,0,1
+Cecilia,female,canon: personnage récurrent de la série,8,2,0,6,1,0,0,0,3,0,4
+Mr. Kaplan,male,role: titre/rôle genré,8,0,0,8,0,0,0,1,6,0,1
+Mr. Franklin,male,role: titre/rôle genré,8,8,0,0,0,0,0,0,7,0,1
+Megan,female,canon: personnage récurrent de la série,8,8,0,0,0,0,0,3,4,1,0
+The Stripper,unknown,unknown: nom ou rôle ambigu,8,0,0,8,3,0,0,0,3,0,2
+Larry,male,canon: personnage récurrent de la série,8,7,0,1,1,2,0,1,4,0,0
+Tommy,male,canon: personnage récurrent de la série,8,0,0,8,4,0,0,0,1,0,3
+Jade,unknown,unknown: nom ou rôle ambigu,7,4,0,3,0,0,0,1,5,1,0
+Jim,male,canon: personnage récurrent de la série,7,7,0,0,0,0,0,1,5,0,1
+Kyle,male,canon: personnage récurrent de la série,7,4,3,0,1,0,1,1,1,2,1
+The Instructor,unknown,unknown: nom ou rôle ambigu,7,3,0,4,1,0,0,0,3,0,3
+The Potential Roommate,unknown,unknown: nom ou rôle ambigu,7,7,0,0,0,0,0,2,5,0,0
+Terry,male,canon: personnage récurrent de la série,7,7,0,0,0,1,0,0,6,0,0
+The Teacher,unknown,unknown: nom ou rôle ambigu,7,0,0,7,1,0,0,1,5,0,0
+Stage Director,unknown,unknown: nom ou rôle ambigu,6,6,0,0,0,0,0,0,6,0,0
+Young Ethan,male,canon: personnage récurrent de la série,6,6,0,0,0,0,0,2,3,1,0
+Nancy,female,canon: personnage récurrent de la série,6,5,0,1,0,0,0,3,2,0,1
+Alice,female,canon: personnage récurrent de la série,6,3,3,0,0,0,0,1,4,0,1
+The Smoking Woman,female,role: titre/rôle genré,6,6,0,0,1,0,1,0,2,0,2
+Mrs. Green,female,role: titre/rôle genré,6,5,1,0,0,0,0,3,3,0,0
+Fireman No. 3,male,role: titre/rôle genré,6,6,0,0,0,0,0,0,6,0,0
+Mindy,female,canon: personnage récurrent de la série,6,6,0,0,0,0,2,1,2,1,0
+Joey's Hand Twin,male,canon: personnage récurrent de la série,6,6,0,0,0,0,0,0,4,0,2
+Evil Bitch,female,canon: personnage récurrent de la série,6,6,0,0,5,0,0,0,1,0,0
+Sarah,female,canon: personnage récurrent de la série,6,5,0,1,0,0,0,1,3,2,0
+Dr. Zane,unknown,unknown: nom ou rôle ambigu,6,6,0,0,0,0,0,0,6,0,0
+Doctor Connelly,unknown,unknown: nom ou rôle ambigu,5,0,0,5,0,0,0,0,5,0,0
+Brenda,female,canon: personnage récurrent de la série,5,0,0,5,0,2,0,0,2,0,1
+Carl,male,canon: personnage récurrent de la série,5,4,1,0,0,1,0,0,4,0,0
+The Security Guard,unknown,unknown: nom ou rôle ambigu,5,5,0,0,1,1,0,0,2,0,1
+Phoebe Sr.,female,canon: personnage récurrent de la série,5,5,0,0,1,0,0,1,1,0,2
+Mr. Burgin,male,role: titre/rôle genré,5,5,0,0,0,0,0,1,4,0,0
+Max,unknown,unknown: nom ou rôle ambigu,5,0,5,0,0,0,0,1,4,0,0
+Rick,male,canon: personnage récurrent de la série,5,5,0,0,1,0,0,0,2,0,2
+Kristin,female,canon: personnage récurrent de la série,5,5,0,0,0,0,0,1,2,0,2
+Teacher,unknown,unknown: nom ou rôle ambigu,5,5,0,0,1,0,0,0,4,0,0
+Dr. Rhodes,unknown,unknown: nom ou rôle ambigu,5,5,0,0,0,0,0,0,5,0,0
+The Museum Official,unknown,unknown: nom ou rôle ambigu,5,5,0,0,0,0,0,0,5,0,0
+Fake Monica,female,canon: personnage récurrent de la série,5,5,0,0,0,0,0,0,4,0,1
+The Fireman,male,role: titre/rôle genré,5,5,0,0,1,1,0,0,3,0,0
+Melissa,female,canon: personnage récurrent de la série,5,5,0,0,0,0,0,0,5,0,0
+The Dry Cleaner,unknown,unknown: nom ou rôle ambigu,5,1,1,3,4,0,0,0,1,0,0
+Girl,female,role: titre/rôle genré,5,5,0,0,5,0,0,0,0,0,0
+Lorraine,female,canon: personnage récurrent de la série,5,4,0,1,0,0,0,2,3,0,0
+Lauren,female,canon: personnage récurrent de la série,4,0,4,0,1,0,0,0,1,2,0
+Kori,unknown,unknown: nom ou rôle ambigu,4,0,4,0,1,0,0,0,0,3,0
+Mr. Waltham,male,role: titre/rôle genré,4,2,0,2,2,0,0,0,2,0,0
+Molly,female,canon: personnage récurrent de la série,4,0,0,4,0,0,0,0,4,0,0
+Ronni,female,canon: personnage récurrent de la série,4,4,0,0,0,0,0,1,3,0,0
+Paula,female,canon: personnage récurrent de la série,4,4,0,0,0,0,0,0,4,0,0
+Judge,unknown,unknown: nom ou rôle ambigu,4,0,0,4,0,0,0,0,4,0,0
+Angela,female,canon: personnage récurrent de la série,4,4,0,0,0,0,0,2,2,0,0
+The Head Librarian,unknown,unknown: nom ou rôle ambigu,4,4,0,0,0,0,0,0,3,1,0
+Dr. Miller,unknown,unknown: nom ou rôle ambigu,4,4,0,0,0,0,0,0,4,0,0
+Dr. Drake Remoray,male,canon: personnage récurrent de la série,4,4,0,0,2,0,0,2,0,0,0
+Ticket Counter Attendant,unknown,unknown: nom ou rôle ambigu,4,3,0,1,0,0,0,0,2,0,2
+Stranger,unknown,unknown: nom ou rôle ambigu,4,4,0,0,0,0,0,0,3,0,1
+Drew,unknown,unknown: nom ou rôle ambigu,4,0,0,4,0,0,0,1,1,1,1
+Trudie Styler,female,canon: personnage récurrent de la série,4,4,0,0,0,0,0,0,4,0,0
+Bobby,male,canon: personnage récurrent de la série,4,4,0,0,0,0,1,2,1,0,0
+Allesandro,male,canon: personnage récurrent de la série,4,4,0,0,1,0,0,0,3,0,0
+Wayne,male,canon: personnage récurrent de la série,4,1,0,3,1,0,0,0,3,0,0
+Woman On Train,female,role: titre/rôle genré,4,4,0,0,0,0,0,0,4,0,0
+Jester,unknown,unknown: nom ou rôle ambigu,4,4,0,0,1,0,0,0,2,0,1
+Whitney,female,canon: personnage récurrent de la série,4,0,4,0,0,0,0,0,3,1,0
+Jen,unknown,unknown: nom ou rôle ambigu,4,0,4,0,0,0,0,2,2,0,0
+Tony,male,canon: personnage récurrent de la série,3,3,0,0,1,0,0,1,1,0,0
+Mr. Zelner,male,role: titre/rôle genré,3,3,0,0,0,0,0,1,2,0,0
+Tom,male,canon: personnage récurrent de la série,3,3,0,0,0,0,0,0,1,1,1
+Annabelle,female,canon: personnage récurrent de la série,3,3,0,0,0,0,0,0,3,0,0
+The Vendor,unknown,unknown: nom ou rôle ambigu,3,3,0,0,1,0,0,0,2,0,0
+Customer,unknown,unknown: nom ou rôle ambigu,3,3,0,0,0,0,0,0,3,0,0
+Alan,male,canon: personnage récurrent de la série,3,0,0,3,0,0,0,0,2,0,1
+Dr. Franzblau,unknown,unknown: nom ou rôle ambigu,3,2,0,1,0,0,0,0,3,0,0
+Richard’s Date,unknown,unknown: nom ou rôle ambigu,3,3,0,0,0,0,0,0,2,1,0
+Ms. McKenna,female,role: titre/rôle genré,3,3,0,0,0,0,0,1,0,0,2
+Waitress,female,role: titre/rôle genré,3,0,2,1,0,0,0,0,3,0,0
+The Lurker,unknown,unknown: nom ou rôle ambigu,3,3,0,0,3,0,0,0,0,0,0
+The Hot Girl,female,role: titre/rôle genré,3,0,3,0,0,0,0,0,2,1,0
+Hoshi,unknown,unknown: nom ou rôle ambigu,3,3,0,0,1,0,0,1,1,0,0
+Liam,male,canon: personnage récurrent de la série,3,3,0,0,1,0,0,1,0,0,1
+Hotel Clerk,unknown,unknown: nom ou rôle ambigu,3,3,0,0,0,0,0,1,2,0,0
+Host,unknown,unknown: nom ou rôle ambigu,3,0,0,3,0,0,0,1,2,0,0
+Jane,female,canon: personnage récurrent de la série,3,3,0,0,0,0,0,1,2,0,0
+Maitre d',unknown,unknown: nom ou rôle ambigu,3,3,0,0,0,0,0,0,3,0,0
+Mona's Date,unknown,unknown: nom ou rôle ambigu,3,3,0,0,0,0,0,0,2,1,0
+Marjorie,female,canon: personnage récurrent de la série,3,0,0,3,0,0,0,0,3,0,0
+Supervisor,unknown,unknown: nom ou rôle ambigu,3,3,0,0,0,0,0,0,3,0,0
+Hitchhiker,unknown,unknown: nom ou rôle ambigu,3,3,0,0,1,0,0,1,1,0,0
+Sophie,female,canon: personnage récurrent de la série,3,2,0,1,0,0,0,1,2,0,0
+Ginger,female,canon: personnage récurrent de la série,3,0,0,3,0,0,0,0,3,0,0
+The Fan,unknown,unknown: nom ou rôle ambigu,3,0,0,3,0,0,0,1,2,0,0
+The Food Critic,unknown,unknown: nom ou rôle ambigu,3,3,0,0,0,1,0,1,0,0,1
+Jeannine,female,canon: personnage récurrent de la série,3,1,2,0,2,0,0,0,1,0,0
+Singer,unknown,unknown: nom ou rôle ambigu,3,3,0,0,0,0,0,1,2,0,0
+Joanne,female,canon: personnage récurrent de la série,3,3,0,0,0,0,0,0,3,0,0
+Fireman #1,male,role: titre/rôle genré,3,0,0,3,0,0,0,0,1,1,1
+Female Clerk,female,role: titre/rôle genré,3,0,0,3,0,0,0,0,3,0,0
+Ross and Rachel,group,group: locuteurs multiples,3,0,3,0,0,0,0,0,1,0,2
+Santos,male,canon: personnage récurrent de la série,2,2,0,0,0,0,0,0,2,0,0
+Sick Bastard,unknown,unknown: nom ou rôle ambigu,2,2,0,0,1,0,1,0,0,0,0
+Voice,unknown,unknown: nom ou rôle ambigu,2,2,0,0,0,0,0,1,1,0,0
+Rachel/actress,female,canon: personnage récurrent de la série,2,2,0,0,1,0,0,1,0,0,0
+The Woman,female,role: titre/rôle genré,2,2,0,0,0,0,0,1,1,0,0
+The Waiter,unknown,unknown: nom ou rôle ambigu,2,0,0,2,0,0,0,0,2,0,0
+The Grip,unknown,unknown: nom ou rôle ambigu,2,2,0,0,0,0,0,0,2,0,0
+The Singing Man,male,role: titre/rôle genré,2,2,0,0,0,0,0,2,0,0,0
+The Guys,group,group: locuteurs multiples,2,2,0,0,0,0,0,1,1,0,0
+TV Announcer,unknown,unknown: nom ou rôle ambigu,2,0,2,0,0,0,1,0,1,0,0
+an,unknown,unknown: nom ou rôle ambigu,2,2,0,0,0,0,0,2,0,0,0
+Marc,male,canon: personnage récurrent de la série,2,2,0,0,0,0,0,2,0,0,0
+Jay Leno,male,canon: personnage récurrent de la série,2,2,0,0,0,0,0,0,2,0,0
+Doctor,unknown,unknown: nom ou rôle ambigu,2,1,1,0,0,0,0,0,2,0,0
+Dr. Harad,unknown,unknown: nom ou rôle ambigu,2,0,2,0,0,0,0,1,1,0,0
+Dr. Ledbetter,unknown,unknown: nom ou rôle ambigu,2,2,0,0,0,0,0,1,1,0,0
+Dr. Oberman,unknown,unknown: nom ou rôle ambigu,2,2,0,0,0,0,0,2,0,0,0
+Leader,unknown,unknown: nom ou rôle ambigu,2,2,0,0,0,0,0,1,1,0,0
+Kiki,female,canon: personnage récurrent de la série,2,2,0,0,0,0,0,0,1,0,1
+Dr. Wesley,unknown,unknown: nom ou rôle ambigu,2,2,0,0,0,0,0,0,1,1,0
+Jessica Lockhart,female,canon: personnage récurrent de la série,2,0,0,2,1,0,0,0,0,1,0
+Jason,male,canon: personnage récurrent de la série,2,2,0,0,0,0,0,0,2,0,0
+Mrs. Burgin,female,role: titre/rôle genré,2,2,0,0,0,0,0,0,2,0,0
+Erin,female,canon: personnage récurrent de la série,2,0,0,2,0,0,0,2,0,0,0
+Jake,male,canon: personnage récurrent de la série,2,2,0,0,0,0,0,1,1,0,0
+Fireman No. 1,male,role: titre/rôle genré,2,2,0,0,0,0,0,0,1,0,1
+Hope,female,canon: personnage récurrent de la série,2,2,0,0,0,0,0,2,0,0,0
+Fireman No. 2,male,role: titre/rôle genré,2,2,0,0,0,0,0,0,1,0,1
+Hold Voice,unknown,unknown: nom ou rôle ambigu,2,1,0,1,0,0,0,0,2,0,0
+Frannie,female,canon: personnage récurrent de la série,2,0,0,2,0,0,0,0,1,0,1
+Friend No. 2,unknown,unknown: nom ou rôle ambigu,2,2,0,0,0,0,0,1,0,0,1
+Mr. Posner,male,role: titre/rôle genré,2,2,0,0,0,0,0,1,1,0,0
+Gerston,male,canon: personnage récurrent de la série,2,2,0,0,0,0,0,0,2,0,0
+Charlton Heston,male,canon: personnage récurrent de la série,2,2,0,0,1,0,0,0,1,0,0
+3rd Customer,unknown,unknown: nom ou rôle ambigu,2,2,0,0,0,0,0,0,1,1,0
+Airline Employee,unknown,unknown: nom ou rôle ambigu,2,2,0,0,0,0,0,0,2,0,0
+Bernice,female,canon: personnage récurrent de la série,2,2,0,0,0,0,1,0,1,0,0
+Older Scientist,unknown,unknown: nom ou rôle ambigu,2,2,0,0,0,0,0,0,2,0,0
+PBS Volunteer,unknown,unknown: nom ou rôle ambigu,2,2,0,0,1,0,0,0,1,0,0
+Caitlin,female,canon: personnage récurrent de la série,2,2,0,0,0,0,0,2,0,0,0
+Casey,unknown,unknown: nom ou rôle ambigu,2,2,0,0,0,0,0,1,1,0,0
+Another Scientist,unknown,unknown: nom ou rôle ambigu,2,2,0,0,0,0,1,0,1,0,0
+The Croupier,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,1,0,0,0
+Front Desk Clerk,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,0,1,0,0
+Gary Collins,male,canon: personnage récurrent de la série,1,1,0,0,0,0,0,0,1,0,0
+Friend No. 1,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,0,0,0,1
+Emeril,male,canon: personnage récurrent de la série,1,1,0,0,0,0,0,0,1,0,0
+Frank Sr.,male,canon: personnage récurrent de la série,1,0,0,1,0,0,0,0,1,0,0
+A Female Student,female,role: titre/rôle genré,1,1,0,0,0,0,0,0,1,0,0
+A Student,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,0,0,0,1
+A Waiter,unknown,unknown: nom ou rôle ambigu,1,0,0,1,0,0,0,0,1,0,0
+The Conductor,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,0,1,0,0
+Female Student,female,role: titre/rôle genré,1,0,0,1,0,0,1,0,0,0,0
+Another Tour Guide,unknown,unknown: nom ou rôle ambigu,1,1,0,0,1,0,0,0,0,0,0
+Waiter,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,0,1,0,0
+Commercial,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,0,1,0,0
+Vince,male,canon: personnage récurrent de la série,1,1,0,0,0,0,0,1,0,0,0
+Drunken Gambler,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,0,1,0,0
+The Librarian,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,1,0,0,0
+Aunt Lillian,female,canon: personnage récurrent de la série,1,1,0,0,0,0,0,0,0,1,0
+Both,group,group: locuteurs multiples,1,1,0,0,0,0,0,0,1,0,0
+Dr. Stryker Ramoray,male,canon: personnage récurrent de la série,1,1,0,0,0,0,0,0,1,0,0
+Boy in the Cape,male,canon: personnage récurrent de la série,1,1,0,0,1,0,0,0,0,0,0
+The Presenter,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,0,1,0,0
+Dr. Leedbetter,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,1,0,0,0,0
+The Cigarette Guy,male,role: titre/rôle genré,1,1,0,0,0,0,0,0,1,0,0
+Burt,male,canon: personnage récurrent de la série,1,1,0,0,0,0,0,1,0,0,0
+Dr. Johnson,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,0,1,0,0
+Cookie,female,canon: personnage récurrent de la série,1,0,1,0,0,0,0,0,1,0,0
+Paleontologist,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,0,1,0,0
+Helena,female,canon: personnage récurrent de la série,1,1,0,0,0,0,0,0,1,0,0
+The Assistant Director,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,0,1,0,0
+The Acting Teacher,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,0,1,0,0
+Monica and Ross,group,group: locuteurs multiples,1,1,0,0,0,0,0,0,1,0,0
+Mr. Bing,unknown,unknown: genre non binaire ou présenté de façon ambiguë dans la série,1,0,0,1,0,0,0,0,1,0,0
+Raymond,male,canon: personnage récurrent de la série,1,1,0,0,1,0,0,0,0,0,0
+Mrs. Chatracus,female,role: titre/rôle genré,1,1,0,0,0,0,0,0,1,0,0
+Rachel and Phoebe,group,group: locuteurs multiples,1,1,0,0,0,1,0,0,0,0,0
+Rachel and Bonnie,group,group: locuteurs multiples,1,0,0,1,0,0,0,1,0,0,0
+Mrs. Lynch,female,role: titre/rôle genré,1,1,0,0,0,0,0,0,1,0,0
+Professore Clerk,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,1,0,0,0
+Mrs. Tedlock,female,role: titre/rôle genré,1,1,0,0,0,0,0,0,1,0,0
+Phoebe/Waitress,female,canon: personnage récurrent de la série,1,1,0,0,1,0,0,0,0,0,0
+Phoebe and Rachel,group,group: locuteurs multiples,1,1,0,0,0,1,0,0,0,0,0
+Phoebe and Leslie,group,group: locuteurs multiples,1,0,0,1,0,0,0,1,0,0,0
+Mrs. Tribbiani,female,role: titre/rôle genré,1,1,0,0,0,0,0,0,1,0,0
+Mrs. Waltham,female,role: titre/rôle genré,1,1,0,0,0,0,0,0,1,0,0
+Nurse #1,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,0,0,1,0
+Petrie,male,canon: personnage récurrent de la série,1,1,0,0,0,0,0,1,0,0,0
+Peter,male,canon: personnage récurrent de la série,1,1,0,0,1,0,0,0,0,0,0
+Nurse #2,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,1,0,0,0
+Passerby,unknown,unknown: nom ou rôle ambigu,1,0,1,0,1,0,0,0,0,0,0
+Robbie,male,canon: personnage récurrent de la série,1,1,0,0,0,0,0,0,0,0,1
+Monica and Rachel,group,group: locuteurs multiples,1,0,1,0,0,0,0,0,0,0,1
+Monica and Phoebe,group,group: locuteurs multiples,1,1,0,0,1,0,0,0,0,0,0
+Stephanie,female,canon: personnage récurrent de la série,1,1,0,0,0,0,0,0,1,0,0
+Guest #1,unknown,unknown: nom ou rôle ambigu,1,0,0,1,0,0,0,1,0,0,0
+Guru Saj,male,canon: personnage récurrent de la série,1,1,0,0,0,0,0,0,0,0,1
+Guy #1,male,role: titre/rôle genré,1,1,0,0,0,0,0,1,0,0,0
+Paolo,male,canon: personnage récurrent de la série,1,1,0,0,0,0,0,0,1,0,0
+Her-Friends,group,group: locuteurs multiples,1,1,0,0,0,0,0,1,0,0,0
+Hombre Man,male,role: titre/rôle genré,1,1,0,0,0,0,0,0,1,0,0
+Stu,male,canon: personnage récurrent de la série,1,1,0,0,0,0,0,0,0,0,1
+Stevens,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,0,1,0,0
+Janitor,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,0,0,0,1
+Message,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,1,0,0,0
+Stage Manager,unknown,unknown: nom ou rôle ambigu,1,0,1,0,1,0,0,0,0,0,0
+Joey and Chandler,group,group: locuteurs multiples,1,1,0,0,0,0,0,0,0,0,1
+Joey and Ross,group,group: locuteurs multiples,1,1,0,0,0,0,0,0,1,0,0
+Sergei,male,canon: personnage récurrent de la série,1,1,0,0,0,0,0,0,0,0,1
+Lecturer,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,0,1,0,0
+2nd Customer,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,1,0,0,0
+Ross and Joey,group,group: locuteurs multiples,1,1,0,0,0,0,0,0,1,0,0
+Ross and Chandler,group,group: locuteurs multiples,1,0,0,1,0,0,0,1,0,0,0
+1st Customer,unknown,unknown: nom ou rôle ambigu,1,1,0,0,0,0,0,1,0,0,0

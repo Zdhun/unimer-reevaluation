@@ -1,0 +1,300 @@
+"""Construit le notebook de présentation UniMER_reevaluation.ipynb (puis l'exécute avec nbconvert).
+
+    .venv/bin/python scripts/build_notebook.py && \
+    .venv/bin/jupyter nbconvert --to notebook --execute --inplace UniMER_reevaluation.ipynb
+"""
+from pathlib import Path
+
+import nbformat as nbf
+
+ROOT = Path(__file__).resolve().parents[1]
+cells = []
+
+
+def md(s):
+    cells.append(nbf.v4.new_markdown_cell(s.strip("\n")))
+
+
+def code(s):
+    cells.append(nbf.v4.new_code_cell(s.strip("\n")))
+
+
+md(r"""
+# Réévaluation d'UniMER : est-ce que le pooling par prototypes de classe tient ?
+
+**Objet.** UniMER (Qin & Anastasiu, EMNLP 2026) classe les émotions dans des dialogues avec un LLM gelé (Gemma-3-12B) adapté par LoRA, un *pooling par prototypes de classe* et une perte anti-déséquilibre. Ce notebook rassemble tout notre travail et répond à trois questions :
+
+| | Question | Où |
+|---|---|---|
+| **Q1** | Le résultat tient-il avec d'autres LLM que Gemma (même jeu, mêmes métriques) ? Pourquoi ? | §5 |
+| **Q2** | Le pipeline se généralise-t-il à d'autres jeux d'émotions (anglais, chinois, akan) ? | §6 |
+| **Q3** | Les performances dépendent-elles du groupe démographique du locuteur (genre, âge) ? | §7 |
+
+**Comment lire.** Chaque section affiche une figure ou un tableau calculé *directement à partir des fichiers de résultats* (`results/`). Aucun entraînement n'est relancé ici ; les commandes pour tout reproduire sont en annexe.
+
+**Plan.** §1 l'article et sa logique · §2 ce que l'article ne montre pas · §3 reproduction (sous-ensemble CPU) · §4 MELD complet avec LoRA · §5–7 Q1, Q2, Q3 avec backbones gelés · §8 conclusions et suite.
+""")
+
+code(r"""
+import sys, json, warnings
+from pathlib import Path
+import numpy as np, pandas as pd
+import matplotlib.pyplot as plt
+from IPython.display import display, Markdown, Image
+warnings.filterwarnings("ignore")
+
+ROOT = Path.cwd()
+sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "paper")); sys.path.insert(0, str(ROOT / "analysis"))
+import make_figures as mf          # figures du papier intermédiaire, recalculées depuis results/
+%matplotlib inline
+%config InlineBackend.figure_format = "retina"
+mf.save = lambda fig, name: (display(fig), plt.close(fig))   # affichage dans le notebook au lieu d'un fichier
+pd.set_option("display.precision", 1)
+""")
+
+md(r"""
+## 1. UniMER en bref
+
+Pour chaque énoncé $u_t$, on construit `[CTX] contexte [UTT] u_t [SEP]`, on obtient les états cachés $h_1..h_T$ du LLM (LoRA), puis, pour chaque classe $k$ (7 émotions d'Ekman), une attention avec une requête apprise $p_k$ :
+
+$$e^{(k)}_t = p_k^\top \tanh(W_h h_t + b_h),\quad \alpha^{(k)} = \mathrm{softmax}(e^{(k)}),\quad c_k = \textstyle\sum_t \alpha^{(k)}_t h_t$$
+
+Les $K$ vecteurs $c_k$ sont concaténés puis passent dans un MLP et un classifieur. La perte combine entropie croisée pondérée par le *nombre effectif* de chaque classe (β = 0,9999), lissage des étiquettes (0,15) et un terme $\lambda\,\mathrm{KL}(p\,\|\,U)$.
+
+**Observation clé.** Rien dans ces équations ne relie la requête $p_k$ à la classe $k$ : le MLP mélange les $c_k$ concaténés. Le « pooling par prototypes » est donc *mathématiquement identique* à une attention à $K$ têtes libres concaténées. Son éventuel avantage ne peut venir que de la capacité ajoutée (≈ 7 fois plus de paramètres dans le MLP), pas d'un « ancrage » sémantique. Nous testons aussi une variante réellement ancrée (`anchored` : la tête $k$ produit seule le logit $k$).
+""")
+
+md(r"""
+## 2. Ce que l'article ne montre pas
+
+**Ablation sur une seule graine.** Le gain annoncé des prototypes (−1,4 pp de mF1 sans eux sur MELD) compare une *meilleure graine* parmi 5 à une *graine unique*. Rapporté à la moyenne des 5 graines (57,3 ± 1,3), le gain sur MELD tombe à 0,0.
+""")
+code("mf.fig_paper_ablation()")
+md(r"""
+**Déséquilibre de M3ED.** L'article annonce un ratio de 11:1 ; les données officielles donnent 25,4:1 (fear : 395 énoncés, pas 922). Les effectifs par classe ne correspondent à aucun découpage reconstructible.
+""")
+code("mf.fig_imbalance()")
+code(r"""
+stats = (ROOT / "data/processed/STATS.md").read_text()
+display(Markdown("Extrait de `data/processed/STATS.md` (jeux normalisés, 7 classes d'Ekman) :\n\n" + stats.split("## m3ed")[0].split("## meld")[1]))
+""")
+
+md(r"""
+## 3. Reproduction du notebook CPU (sous-ensemble MELD 800/200)
+
+Protocole du notebook fourni : texte seul, contexte de 3 énoncés, LoRA r = 8, 3 époques, 5 graines, deux backbones (Gemma-3-270M et Qwen2.5-0.5B).
+
+**Constat.** Les prototypes battent la tête unique (+8 à +10 pp), mais (i) ils ont 5 à 7 fois plus de paramètres entraînables, (ii) toutes les variantes LoRA restent sous une simple régression logistique sur le modèle gelé, et (iii) le test ne contient que 2 exemples de peur et 2 de dégoût.
+""")
+code("mf.fig_cpu_subset()")
+
+md(r"""
+## 4. MELD complet avec LoRA (Gemma-3-270M, 1 époque, 5 graines)
+
+Configuration de l'article (r = 64, toutes les projections, contexte 40, batch effectif 48, perte complète), sauf le backbone (270M au lieu de 12B) et la modalité (texte seul). Sélection du checkpoint et de la graine sur le **dev**.
+""")
+code(r"""
+R = mf.meld_full()
+mf.fig_seeds(R)
+""")
+md(r"""
+**Lecture.** L'écart prototypes − multi-têtes change de signe d'une graine à l'autre : chaque test apparié est « significatif » (p = 0,001), mais il compare deux *modèles*, pas deux *méthodes*. Sur 5 graines : +3,0 ± 8,2 pp.
+
+**La figure 2 de l'article (F1 de fear et disgust) n'est pas reproduite** à cette échelle :
+""")
+code("mf.fig_fig2(R)")
+md(r"""
+**Diagnostic : effondrement vers les classes rares.** Avec ~209 pas d'optimisation, le poids de *disgust* (~14 fois celui de *neutral*) et le terme KL dominent : le modèle prédit *disgust* jusqu'à 46 % du temps, et l'exactitude tombe sous celle de la référence « toujours neutral ».
+""")
+code("mf.fig_pred_dist(R)\nmf.fig_dev_curves(R)\nmf.fig_confusion(R)")
+
+md(r"""
+## 5–7. Grille à backbone gelé : Q1, Q2, Q3
+
+**Pourquoi un backbone gelé.** Le LoRA à 1 époque sur Mac est instable (§4) et coûte ~10 min par run. Pour répondre aux trois questions avec plusieurs graines, nous extrayons **une fois** les états cachés de la dernière couche de chaque backbone (contexte de 5 énoncés, 128 tokens, troncature à gauche), puis nous entraînons dessus uniquement la tête (pooling + classifieur). Une tête s'entraîne en moins d'une minute, ce qui permet ~1 700 runs. Ce protocole isole exactement ce que l'article revendique : l'effet du **pooling** et de la **perte**, à représentation fixée. Le LoRA reste à confirmer sur GPU.
+
+| Pooling | Description | Params (d = 1152) |
+|---|---|---|
+| `mean` | moyenne des tokens + classifieur linéaire | ~8 k |
+| `meanmlp` | moyenne + même MLP d→256→d | ~0,6 M |
+| `single` | 1 tête d'attention + MLP | ~0,9 M |
+| `multihead` | 7 têtes libres **moyennées** + MLP (ablation « w/o Proto ») | ~0,9 M |
+| `prototype` | 7 têtes **concaténées** + MLP K·d→256→d (UniMER) | ~2,6 M |
+| `anchored` | tête k → logit k (vrai ancrage) | ~0,6 M |
+
+| Perte | Description |
+|---|---|
+| `unimer` | CE pondérée (β = 0,9999) + lissage 0,15 + 0,02·KL(p‖U) (article) |
+| `ce` | entropie croisée simple |
+| `wce` | CE pondérée seule |
+| `la` | *logit adjustment* (Menon et al., 2021) |
+
+Sélection : 20 époques maximum, arrêt anticipé sur le macro-F1 du **dev** (patience 4), 5 graines. Le macro-F1 est calculé sur les classes présentes dans le jeu (5 pour EmoryNLP).
+""")
+code(r"""
+import tierA_summary as ts
+df = ts.load()
+df = pd.concat([df.reset_index(drop=True), ts.rare_share(df).reset_index(drop=True)], axis=1)
+full = df[(df.group == "all") & (df.n == "full")]
+print(f"{len(df)} runs disponibles ; {full.groupby(['model','dataset']).ngroups} couples (backbone, jeu).")
+SIZE = {"gemma-3-270m-it": 0.27, "Qwen2.5-0.5B-Instruct": 0.5, "xlm-roberta-large": 0.56, "gemma-3-1b-it": 1.0,
+        "Llama-3.2-1B-Instruct": 1.2, "Qwen2.5-1.5B-Instruct": 1.5, "Qwen2.5-3B-Instruct": 3.1, "Llama-3.2-3B-Instruct": 3.2, "gemma-3-4b-it": 4.3}
+SHORTM = {"gemma-3-270m-it": "Gemma-270M", "Qwen2.5-0.5B-Instruct": "Qwen-0.5B", "xlm-roberta-large": "XLM-R-L",
+          "gemma-3-1b-it": "Gemma-1B", "Llama-3.2-1B-Instruct": "Llama-1B", "Qwen2.5-1.5B-Instruct": "Qwen-1.5B",
+          "Qwen2.5-3B-Instruct": "Qwen-3B", "Llama-3.2-3B-Instruct": "Llama-3B", "gemma-3-4b-it": "Gemma-4B"}
+POOLC = {"prototype": "#2a78d6", "multihead": "#eb6834", "meanmlp": "#1baf7a", "mean": "#8a8a85",
+         "single": "#6250d6", "anchored": "#d63c8a", "last": "#3d3d3a"}
+POOLN = {"prototype": "Prototypes (UniMER)", "multihead": "Multi-têtes", "meanmlp": "Moyenne + MLP",
+         "mean": "Moyenne", "single": "Une tête", "anchored": "Prototypes ancrés", "last": "Dernier token"}
+plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False, "axes.grid": True,
+                     "grid.color": "#e6e5e0", "font.size": 9})
+""")
+
+md(r"""
+## 5. Q1 — D'autres LLM que Gemma (MELD, mêmes métriques)
+
+Neuf backbones : Gemma-3 (270M, 1B, 4B), Qwen2.5 (0,5B, 1,5B, 3B), Llama-3.2 (1B, 3B) et un encodeur multilingue (XLM-RoBERTa-large) comme référence non-LLM.
+""")
+code(r"""
+def q1_plot(data, loss, ax, pools=("mean", "meanmlp", "single", "multihead", "prototype")):
+    g = data[(data.dataset == "meld") & (data.loss == loss)]
+    models = sorted(g.model.unique(), key=lambda m: SIZE.get(m, 9))
+    x = np.arange(len(models)); w = 0.8 / len(pools)
+    for i, p in enumerate(pools):
+        s = g[g.pool == p].groupby("model").mf1.agg(["mean", "std"]).reindex(models) * 100
+        ax.bar(x + (i - len(pools) / 2 + .5) * w, s["mean"], w * .9, yerr=s["std"], color=POOLC[p],
+               label=POOLN[p], error_kw=dict(lw=.7, capsize=1.5))
+    ax.set_xticks(x, [SHORTM.get(m, m) for m in models], rotation=30, ha="right")
+    ax.set_ylabel("macro-F1 test (%)"); ax.set_title(f"perte = {loss}")
+
+if len(full[full.dataset == "meld"]):
+    fig, axs = plt.subplots(1, 2, figsize=(12, 3.8), sharey=True)
+    q1_plot(full, "unimer", axs[0]); q1_plot(full, "ce", axs[1])
+    axs[0].legend(ncol=3, fontsize=8, loc="upper left"); fig.suptitle("Q1 — MELD, backbone gelé, moyenne ± écart-type (5 graines)")
+    plt.tight_layout(); plt.show()
+    piv = (full[full.dataset == "meld"].groupby(["model", "loss", "pool"]).mf1.agg(lambda x: f"{100*x.mean():.1f} ± {100*x.std():.1f}")
+           .unstack("pool"))
+    display(piv.loc[sorted(piv.index, key=lambda k: (SIZE.get(k[0], 9), k[1]))])
+""")
+md("**Écarts appariés par graine** (même graine, même backbone, même perte). Chaque point est un backbone ; les barres sont des écarts-types sur les graines.")
+code(r"""
+pairs = [("prototype", "multihead"), ("prototype", "meanmlp"), ("prototype", "anchored")]
+D = pd.concat([ts.paired(full, a, b).assign(comp=f"{a} − {b}") for a, b in pairs], ignore_index=True) if len(full) else pd.DataFrame()
+if len(D):
+    d = D[D.dataset == "meld"]
+    fig, axs = plt.subplots(1, 2, figsize=(12, 3.4), sharey=True)
+    for ax, loss in zip(axs, ["unimer", "ce"]):
+        dd = d[d.loss == loss]
+        for j, c in enumerate(dd.comp.unique()):
+            e = dd[dd.comp == c].sort_values("model", key=lambda s: s.map(SIZE))
+            xs = np.arange(len(e)) + (j - 1) * 0.25
+            ax.errorbar(xs, e.delta, yerr=e.sd, fmt="o", ms=5, lw=.8, capsize=2, label=c)
+            ax.set_xticks(np.arange(len(e)), [SHORTM.get(m, m) for m in e.model], rotation=30, ha="right")
+        ax.axhline(0, color="#3d3d3a", lw=.8); ax.set_title(f"perte = {loss}"); ax.set_ylabel("Δ macro-F1 (pp)")
+    axs[0].legend(fontsize=8); plt.tight_layout(); plt.show()
+    display(D[D.dataset == "meld"].sort_values(["comp", "loss"]).round(3))
+""")
+md(r"""
+### 5.1 La perte UniMER aide-t-elle ?
+
+On compare, à backbone et pooling égaux, la perte de l'article à l'entropie croisée simple et au *logit adjustment*. On mesure aussi la part de prédictions *neutral* : une perte qui « sur-corrige » le déséquilibre fait chuter cette part bien en dessous de la vraie proportion (48 % sur MELD).
+""")
+code(r"""
+g = full[full.dataset == "meld"]
+if len(g):
+    t = (g.groupby(["model", "pool", "loss"]).agg(mF1=("mf1", "mean"), acc=("acc", "mean"),
+         pred_neutral=("pred_neutral", "mean"), pred_rare=("pred_rare", "mean")) * 100).round(1)
+    display(t.unstack("loss").loc[:, ["mF1", "acc", "pred_neutral"]])
+    print("Vraie part de neutral dans le test MELD : 48,1 % ; fear+disgust : 4,5 %")
+""")
+
+md(r"""
+## 6. Q2 — D'autres jeux de données d'émotions
+
+| Jeu | Langue | Type | Ratio max/min | Remarque |
+|---|---|---|---|---|
+| MELD | EN | dialogues (Friends) | 18:1 | référence de l'article |
+| M3ED | ZH | dialogues (séries TV) | 25:1 | âge et genre des locuteurs disponibles |
+| EmoryNLP | EN | dialogues (Friends) | 4,5:1 | 5 classes d'Ekman (pas de surprise ni dégoût) |
+| AkaCE | Akan | dialogues (films) | 22:1 | langue peu dotée ; données non redistribuables |
+| DailyDialog | EN | dialogues écrits | 492:1 | déséquilibre extrême ; train limité à 20 000 énoncés |
+
+Hypothèse : si les prototypes servent vraiment les classes rares, leur gain devrait **croître avec le déséquilibre**.
+""")
+code(r"""
+IMB = {"meld": 18.0, "m3ed": 25.4, "emorynlp": 4.5, "akace": 22.2, "dailydialog": 491.8}
+if len(full):
+    t = (full.groupby(["dataset", "model", "loss", "pool"]).mf1.mean() * 100).unstack("pool").round(1)
+    display(t)
+    if len(D):
+        e = D[D.comp == "prototype − multihead"].copy(); e["imbalance"] = e.dataset.map(IMB)
+        fig, ax = plt.subplots(figsize=(6.5, 3.4))
+        for loss, mk in [("unimer", "o"), ("ce", "s"), ("la", "^")]:
+            s = e[e.loss == loss]
+            ax.scatter(s.imbalance, s.delta, marker=mk, s=28, label=f"perte {loss}", alpha=.8)
+        ax.set_xscale("log"); ax.axhline(0, color="#3d3d3a", lw=.8)
+        ax.set_xlabel("ratio de déséquilibre max/min (échelle log)"); ax.set_ylabel("Δ mF1 prototypes − multi-têtes (pp)")
+        ax.set_title("Q2 — le gain des prototypes suit-il le déséquilibre ? (un point = backbone × perte)")
+        ax.legend(fontsize=8); plt.tight_layout(); plt.show()
+""")
+
+md(r"""
+## 7. Q3 — Groupes démographiques
+
+Deux analyses complémentaires :
+
+1. **A posteriori** : les modèles entraînés sur tout le train sont évalués séparément sur chaque groupe du test (M3ED : genre et âge, fournis par le corpus ; MELD : genre, annoté par nous pour 304 locuteurs, 96,7 % des énoncés).
+2. **Entraînement par groupe, à effectif égal** : on entraîne sur un seul groupe (p. ex. uniquement des locutrices) avec le même nombre d'exemples qu'un entraînement mixte, puis on évalue sur chaque groupe. Cela distingue un effet de *données* (le groupe est plus dur à classer) d'un effet d'*entraînement* (le modèle apprend mieux le groupe vu).
+
+**Puissance statistique.** Sur MELD, avec ~1 300 énoncés par genre dans le test, l'écart minimal détectable est d'environ 8,5 pp de mF1 ; M3ED (≈ 2 000 par genre) est mieux adapté.
+""")
+code("mf.fig_demographics()")
+code(r"""
+ph = ts.q3_posthoc(df)
+if len(ph):
+    t = ph.groupby(["dataset", "attr", "value", "model", "pool", "loss"]).mf1.mean().unstack("value") * 100
+    display(t.round(1))
+    gg = ph[(ph.attr == "speaker_gender")].pivot_table(index=["dataset", "model", "pool", "loss", "seed"], columns="value", values="mf1")
+    gap = ((gg["female"] - gg["male"]) * 100).groupby(["dataset", "model"]).agg(["mean", "std", "count"]).round(2)
+    display(Markdown("**Écart femmes − hommes (pp de mF1), moyenne sur poolings, pertes et graines :**")); display(gap)
+""")
+code(r"""
+mx = ts.q3_matrix(df)
+if len(mx):
+    t = mx.groupby(["dataset", "attr", "model", "train", "test"]).mf1.mean().unstack("test") * 100
+    display(Markdown("**Entraînement sur un groupe (ligne) → évaluation par groupe (colonne), mF1 % :**")); display(t.round(1))
+""")
+
+md(r"""
+## 8. Conclusions provisoires et suite
+
+*(Cette section est mise à jour à la fin de la grille ; voir `results/tierA/SUMMARY.md` pour les chiffres bruts.)*
+
+**Établi à ce stade**
+- L'ablation de l'article (une graine) ne permet pas de conclure : le gain des prototypes est du même ordre que la variance entre graines.
+- Les « prototypes » ne sont pas ancrés aux classes : c'est une attention multi-têtes concaténée, dont l'avantage éventuel relève de la capacité.
+- Avec un petit backbone et peu de pas, la perte anti-déséquilibre provoque un effondrement vers les classes rares.
+
+**Suite**
+- Confirmer les conclusions du niveau gelé avec LoRA sur GPU (Gemma-3-1B/4B/12B, Kaggle ou Jean Zay).
+- Analyse multimodale (descriptions générées) et IEMOCAP (licence à demander).
+""")
+
+md(r"""
+## Annexe — Reproduire
+
+```bash
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
+bash scripts/data/download.sh && .venv/bin/python scripts/data/build_processed.py   # données (non redistribuées)
+python -m unimer_repro.train --help                       # §3 sous-ensemble CPU
+bash scripts/run_meld_full.sh                             # §4 MELD complet LoRA
+bash scripts/tierA_extract.sh && python scripts/tierA_driver.py   # §5–7 grille gelée
+python analysis/tierA_summary.py                          # synthèse
+python paper/make_figures.py && (cd paper && tectonic main.tex)   # papier intermédiaire
+```
+""")
+
+nb = nbf.v4.new_notebook(cells=cells, metadata={"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"},
+                                                "language_info": {"name": "python"}})
+nbf.write(nb, ROOT / "UniMER_reevaluation.ipynb")
+print("écrit :", ROOT / "UniMER_reevaluation.ipynb")

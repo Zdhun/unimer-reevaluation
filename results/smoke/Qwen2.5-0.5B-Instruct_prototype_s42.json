@@ -1,0 +1,174 @@
+{
+ "config": {
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "pooling": "prototype",
+  "seed": 42,
+  "subset_seed": 42,
+  "n_train": 32,
+  "n_test": 16,
+  "context": 3,
+  "speaker": false,
+  "max_len": 128,
+  "epochs": 1,
+  "batch": 8,
+  "lr": 0.0001,
+  "lora_r": 8,
+  "lora_alpha": 16,
+  "beta": 0.9999,
+  "smoothing": 0.15,
+  "lambda_kl": 0.02,
+  "class_weights": true,
+  "device": "auto",
+  "out": "results/smoke",
+  "tag": ""
+ },
+ "train_counts": {
+  "neutral": 19,
+  "joy": 4,
+  "surprise": 5,
+  "anger": 3,
+  "sadness": 1,
+  "disgust": 0,
+  "fear": 0
+ },
+ "test_counts": {
+  "neutral": 7,
+  "joy": 0,
+  "surprise": 2,
+  "anger": 5,
+  "sadness": 2,
+  "disgust": 0,
+  "fear": 0
+ },
+ "trainable_params": 7569799,
+ "total_params": 501602567,
+ "class_weights": {
+  "neutral": 0.0961,
+  "joy": 0.4563,
+  "surprise": 0.365,
+  "anger": 0.6083,
+  "sadness": 1.8248,
+  "disgust": 1.8248,
+  "fear": 1.8248
+ },
+ "epoch_loss": [
+  15.044102907180786
+ ],
+ "head_diversity_L1": 0.1010099280448187,
+ "acc": 0.1875,
+ "wf1": 0.12083333333333335,
+ "mf1": 0.06666666666666667,
+ "per_class_f1": [
+  0.2,
+  0.0,
+  0.0,
+  0.0,
+  0.26666666666666666,
+  0.0,
+  0.0
+ ],
+ "y_true": [
+  0,
+  0,
+  3,
+  3,
+  2,
+  4,
+  0,
+  0,
+  0,
+  3,
+  4,
+  3,
+  0,
+  3,
+  0,
+  2
+ ],
+ "y_pred": [
+  4,
+  0,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  4,
+  0,
+  4,
+  4,
+  4,
+  4,
+  4,
+  0
+ ],
+ "test_index": [
+  [
+   158,
+   5
+  ],
+  [
+   195,
+   3
+  ],
+  [
+   22,
+   10
+  ],
+  [
+   259,
+   15
+  ],
+  [
+   253,
+   7
+  ],
+  [
+   167,
+   8
+  ],
+  [
+   185,
+   0
+  ],
+  [
+   22,
+   11
+  ],
+  [
+   183,
+   5
+  ],
+  [
+   17,
+   27
+  ],
+  [
+   149,
+   0
+  ],
+  [
+   156,
+   6
+  ],
+  [
+   262,
+   0
+  ],
+  [
+   72,
+   8
+  ],
+  [
+   139,
+   2
+  ],
+  [
+   254,
+   3
+  ]
+ ],
+ "seconds": 68.44404411315918,
+ "device": "mps"
+}

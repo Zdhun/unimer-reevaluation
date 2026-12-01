@@ -1,0 +1,6 @@
+W1125 09:27:33.789000 61305 .venv/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 3397.35it/s]
+[single s456] époque 1/3 perte=471.877 t=32s
+[single s456] époque 2/3 perte=261.252 t=59s
+[single s456] époque 3/3 perte=245.184 t=85s
+==> Qwen2.5-0.5B-Instruct_single_s456.json acc=0.170 wF1=0.193 mF1=0.155 (88s)

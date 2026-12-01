@@ -1,0 +1,9 @@
+scenario,se_mf1_pp,mde_80pct_pp
+"test MELD, female (n=1173)",2.14,
+"test MELD, male (n=1317)",2.14,
+différence female - male (test complet),3.03,8.48
+groupe équilibré n=300 par groupe,4.51,17.87
+groupe équilibré n=600 par groupe,3.11,12.3
+groupe équilibré n=1000 par groupe,2.38,9.42
+groupe équilibré n=2000 par groupe,1.64,6.48
+groupe équilibré n=5000 par groupe,1.03,4.08
