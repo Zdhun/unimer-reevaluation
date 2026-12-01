@@ -13,9 +13,11 @@ meld,Qwen2.5-1.5B-Instruct,multihead,unimer − ce,1.2453873489723064,3,3
 meld,Qwen2.5-1.5B-Instruct,prototype,unimer − ce,0.6887967233297672,2,3
 meld,gemma-3-1b-it,mean,unimer − ce,-2.458507691497111,0,3
 meld,gemma-3-1b-it,multihead,unimer − ce,-0.853455133761194,1,3
+meld,gemma-3-1b-it,multihead,unimer − la,-1.2546384085226625,0,3
 meld,gemma-3-1b-it,prototype,unimer − ce,-0.6807567102508276,2,3
 meld,gemma-3-1b-it,prototype,unimer − la,-0.8726133763372187,1,3
 meld,gemma-3-1b-it,prototype,unimer − wce,0.29228027417613955,2,3
+meld,gemma-3-1b-it,single,unimer − ce,-2.300303804828224,0,3
 meld,gemma-3-270m-it,mean,unimer − ce,-1.5214726792593758,0,5
 meld,gemma-3-270m-it,meanmlp,unimer − ce,-0.002950207559536122,3,5
 meld,gemma-3-270m-it,multihead,unimer − ce,-0.9471298455884968,1,5

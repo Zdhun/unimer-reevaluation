@@ -1,6 +1,6 @@
 # Niveau A (backbone gelé) — synthèse automatique
 
-195 runs. mF1 = macro-F1 sur les classes présentes dans le jeu (EmoryNLP : 5 classes), en %, moyenne ± écart-type sur les graines.
+203 runs. mF1 = macro-F1 sur les classes présentes dans le jeu (EmoryNLP : 5 classes), en %, moyenne ± écart-type sur les graines.
 
 
 ## akace
@@ -32,9 +32,9 @@
 | ('Qwen2.5-0.5B-Instruct', 'unimer') | 23.2 ± 0.4 | nan        | 39.1 ± 1.6  | 38.1 ± 0.5  | nan        |
 | ('Qwen2.5-1.5B-Instruct', 'ce')     | 26.9 ± 0.8 | nan        | 40.9 ± 1.2  | 40.0 ± 0.6  | nan        |
 | ('Qwen2.5-1.5B-Instruct', 'unimer') | 25.3 ± 0.4 | nan        | 42.1 ± 0.8  | 40.6 ± 1.0  | nan        |
-| ('gemma-3-1b-it', 'ce')             | 25.6 ± 0.8 | nan        | 42.7 ± 1.0  | 40.6 ± 2.0  | nan        |
-| ('gemma-3-1b-it', 'la')             | nan        | nan        | 43.0 ± 0.0  | 40.8 ± 1.0  | nan        |
-| ('gemma-3-1b-it', 'unimer')         | 23.2 ± 0.7 | nan        | 41.8 ± 1.3  | 39.9 ± 1.5  | nan        |
+| ('gemma-3-1b-it', 'ce')             | 25.6 ± 0.8 | nan        | 42.7 ± 1.0  | 40.6 ± 2.0  | 41.6 ± 1.1 |
+| ('gemma-3-1b-it', 'la')             | nan        | nan        | 43.1 ± 0.8  | 40.8 ± 1.0  | nan        |
+| ('gemma-3-1b-it', 'unimer')         | 23.2 ± 0.7 | nan        | 41.8 ± 1.3  | 39.9 ± 1.5  | 39.3 ± 0.2 |
 | ('gemma-3-1b-it', 'wce')            | nan        | nan        | nan         | 39.6 ± 1.0  | nan        |
 | ('gemma-3-270m-it', 'ce')           | 23.5 ± 0.6 | 21.9 ± 1.2 | 38.9 ± 0.7  | 37.6 ± 0.4  | 38.9 ± 0.9 |
 | ('gemma-3-270m-it', 'unimer')       | 22.0 ± 0.7 | 21.9 ± 1.0 | 38.0 ± 1.1  | 36.0 ± 1.1  | 36.4 ± 1.0 |
@@ -56,6 +56,7 @@
 | gemma-3-1b-it         | m3ed      | ce     |  -0.641 | 0.351 |         3 |      0 |        0.25  | prototype − multihead |
 | gemma-3-1b-it         | m3ed      | unimer |  -0.386 | 2.678 |         3 |      1 |        0.75  | prototype − multihead |
 | gemma-3-1b-it         | meld      | ce     |  -2.081 | 2.843 |         3 |      0 |        0.25  | prototype − multihead |
+| gemma-3-1b-it         | meld      | la     |  -2.29  | 0.371 |         3 |      0 |        0.25  | prototype − multihead |
 | gemma-3-1b-it         | meld      | unimer |  -1.908 | 0.888 |         3 |      0 |        0.25  | prototype − multihead |
 | gemma-3-270m-it       | meld      | ce     |  -1.687 | 0.55  |         3 |      0 |        0.25  | prototype − multihead |
 | gemma-3-270m-it       | meld      | unimer |  -1.961 | 1.286 |         5 |      0 |        0.062 | prototype − multihead |
@@ -71,6 +72,8 @@
 | gemma-3-270m-it       | meld      | unimer |  14.019 | 1.216 |         5 |      5 |        0.062 | prototype − mean      |
 | xlm-roberta-large     | meld      | ce     |   8.311 | 0.838 |         3 |      3 |        0.25  | prototype − mean      |
 | xlm-roberta-large     | meld      | unimer |   8.802 | 1.863 |         3 |      3 |        0.25  | prototype − mean      |
+| gemma-3-1b-it         | meld      | ce     |  -1.033 | 1.004 |         3 |      0 |        0.25  | prototype − single    |
+| gemma-3-1b-it         | meld      | unimer |   0.587 | 1.363 |         3 |      1 |        1     | prototype − single    |
 | gemma-3-270m-it       | meld      | ce     |  -1.465 | 0.967 |         3 |      0 |        0.25  | prototype − single    |
 | gemma-3-270m-it       | meld      | unimer |  -0.384 | 1.523 |         5 |      2 |        0.812 | prototype − single    |
 | Qwen2.5-0.5B-Instruct | meld      | ce     |  12.564 | 1.678 |         3 |      3 |        0.25  | multihead − mean      |
@@ -102,9 +105,11 @@
 | meld      | Qwen2.5-1.5B-Instruct | prototype | unimer − ce  |    0.69 |             2 |   3 |
 | meld      | gemma-3-1b-it         | mean      | unimer − ce  |   -2.46 |             0 |   3 |
 | meld      | gemma-3-1b-it         | multihead | unimer − ce  |   -0.85 |             1 |   3 |
+| meld      | gemma-3-1b-it         | multihead | unimer − la  |   -1.25 |             0 |   3 |
 | meld      | gemma-3-1b-it         | prototype | unimer − ce  |   -0.68 |             2 |   3 |
 | meld      | gemma-3-1b-it         | prototype | unimer − la  |   -0.87 |             1 |   3 |
 | meld      | gemma-3-1b-it         | prototype | unimer − wce |    0.29 |             2 |   3 |
+| meld      | gemma-3-1b-it         | single    | unimer − ce  |   -2.3  |             0 |   3 |
 | meld      | gemma-3-270m-it       | mean      | unimer − ce  |   -1.52 |             0 |   5 |
 | meld      | gemma-3-270m-it       | meanmlp   | unimer − ce  |   -0    |             3 |   5 |
 | meld      | gemma-3-270m-it       | multihead | unimer − ce  |   -0.95 |             1 |   5 |
@@ -141,12 +146,14 @@
 | ('meld', 'speaker_gender', 'gemma-3-1b-it', 'mean', 'ce')                  | nan        | 28.6 ± 0.3 | 21.6 ± 1.5 | nan        | nan        | nan        |
 | ('meld', 'speaker_gender', 'gemma-3-1b-it', 'mean', 'unimer')              | nan        | 25.3 ± 1.1 | 20.5 ± 0.6 | nan        | nan        | nan        |
 | ('meld', 'speaker_gender', 'gemma-3-1b-it', 'multihead', 'ce')             | nan        | 43.6 ± 0.6 | 41.1 ± 1.0 | nan        | nan        | nan        |
-| ('meld', 'speaker_gender', 'gemma-3-1b-it', 'multihead', 'la')             | nan        | 44.0 ± 0.0 | 41.8 ± 0.0 | nan        | nan        | nan        |
+| ('meld', 'speaker_gender', 'gemma-3-1b-it', 'multihead', 'la')             | nan        | 43.9 ± 1.4 | 41.9 ± 0.3 | nan        | nan        | nan        |
 | ('meld', 'speaker_gender', 'gemma-3-1b-it', 'multihead', 'unimer')         | nan        | 43.5 ± 1.8 | 40.2 ± 1.8 | nan        | nan        | nan        |
 | ('meld', 'speaker_gender', 'gemma-3-1b-it', 'prototype', 'ce')             | nan        | 41.2 ± 3.3 | 39.2 ± 1.7 | nan        | nan        | nan        |
 | ('meld', 'speaker_gender', 'gemma-3-1b-it', 'prototype', 'la')             | nan        | 41.7 ± 1.9 | 39.7 ± 1.2 | nan        | nan        | nan        |
 | ('meld', 'speaker_gender', 'gemma-3-1b-it', 'prototype', 'unimer')         | nan        | 42.2 ± 1.7 | 37.4 ± 1.5 | nan        | nan        | nan        |
 | ('meld', 'speaker_gender', 'gemma-3-1b-it', 'prototype', 'wce')            | nan        | 41.3 ± 1.0 | 37.9 ± 1.0 | nan        | nan        | nan        |
+| ('meld', 'speaker_gender', 'gemma-3-1b-it', 'single', 'ce')                | nan        | 42.7 ± 1.6 | 40.1 ± 1.2 | nan        | nan        | nan        |
+| ('meld', 'speaker_gender', 'gemma-3-1b-it', 'single', 'unimer')            | nan        | 40.7 ± 0.1 | 37.9 ± 0.1 | nan        | nan        | nan        |
 | ('meld', 'speaker_gender', 'gemma-3-270m-it', 'mean', 'ce')                | nan        | 25.4 ± 0.6 | 20.6 ± 0.8 | nan        | nan        | nan        |
 | ('meld', 'speaker_gender', 'gemma-3-270m-it', 'mean', 'unimer')            | nan        | 24.2 ± 0.9 | 19.2 ± 0.7 | nan        | nan        | nan        |
 | ('meld', 'speaker_gender', 'gemma-3-270m-it', 'meanmlp', 'ce')             | nan        | 22.6 ± 2.2 | 20.9 ± 0.7 | nan        | nan        | nan        |

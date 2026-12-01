@@ -10,6 +10,7 @@ gemma-3-1b-it,emorynlp,unimer,-1.136884248117607,2.3319386014535812,3,1,0.75,pro
 gemma-3-1b-it,m3ed,ce,-0.6407019908428475,0.35143327823963244,3,0,0.25,prototype − multihead
 gemma-3-1b-it,m3ed,unimer,-0.3859466075740484,2.677796267734316,3,1,0.75,prototype − multihead
 gemma-3-1b-it,meld,ce,-2.0808267112952765,2.842516890206416,3,0,0.25,prototype − multihead
+gemma-3-1b-it,meld,la,-2.2901533199703543,0.37074024316241183,3,0,0.25,prototype − multihead
 gemma-3-1b-it,meld,unimer,-1.9081282877849104,0.8884308754460094,3,0,0.25,prototype − multihead
 gemma-3-270m-it,meld,ce,-1.686970954947381,0.5497854831164344,3,0,0.25,prototype − multihead
 gemma-3-270m-it,meld,unimer,-1.9607999680106192,1.2861122647656538,5,0,0.0625,prototype − multihead
@@ -25,6 +26,8 @@ gemma-3-270m-it,meld,ce,13.738677095460133,0.7552730920027096,3,3,0.25,prototype
 gemma-3-270m-it,meld,unimer,14.01886224882721,1.2164644740245951,5,5,0.0625,prototype − mean
 xlm-roberta-large,meld,ce,8.311005117541455,0.837709320188712,3,3,0.25,prototype − mean
 xlm-roberta-large,meld,unimer,8.801807593768123,1.8628348411296731,3,3,0.25,prototype − mean
+gemma-3-1b-it,meld,ce,-1.032600197548983,1.0037005522969915,3,0,0.25,prototype − single
+gemma-3-1b-it,meld,unimer,0.5869468970284137,1.3630008038777432,3,1,1.0,prototype − single
 gemma-3-270m-it,meld,ce,-1.4651806802852072,0.967197747521624,3,0,0.25,prototype − single
 gemma-3-270m-it,meld,unimer,-0.38355595513638874,1.5225213957152277,5,2,0.8125,prototype − single
 Qwen2.5-0.5B-Instruct,meld,ce,12.564486379858227,1.678413763310182,3,3,0.25,multihead − mean
