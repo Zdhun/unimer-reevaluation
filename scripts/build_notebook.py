@@ -156,7 +156,7 @@ md(r"""
 Neuf backbones : Gemma-3 (270M, 1B, 4B), Qwen2.5 (0,5B, 1,5B, 3B), Llama-3.2 (1B, 3B) et un encodeur multilingue (XLM-RoBERTa-large) comme référence non-LLM.
 """)
 code(r"""
-def q1_plot(data, loss, ax, pools=("mean", "meanmlp", "single", "multihead", "prototype")):
+def q1_plot(data, loss, ax, pools=("mean", "multihead", "prototype")):
     g = data[(data.dataset == "meld") & (data.loss == loss)]
     models = sorted(g.model.unique(), key=lambda m: SIZE.get(m, 9))
     x = np.arange(len(models)); w = 0.8 / len(pools)
@@ -170,7 +170,7 @@ def q1_plot(data, loss, ax, pools=("mean", "meanmlp", "single", "multihead", "pr
 if len(full[full.dataset == "meld"]):
     fig, axs = plt.subplots(1, 2, figsize=(12, 3.8), sharey=True)
     q1_plot(full, "unimer", axs[0]); q1_plot(full, "ce", axs[1])
-    axs[0].legend(ncol=3, fontsize=8, loc="upper left"); fig.suptitle("Q1 — MELD, backbone gelé, moyenne ± écart-type (5 graines)")
+    axs[0].legend(ncol=3, fontsize=8, loc="upper left"); fig.suptitle("Q1 — MELD, backbone gelé, moyenne ± écart-type (3 à 5 graines)")
     plt.tight_layout(); plt.show()
     piv = (full[full.dataset == "meld"].groupby(["model", "loss", "pool"]).mf1.agg(lambda x: f"{100*x.mean():.1f} ± {100*x.std():.1f}")
            .unstack("pool"))
@@ -178,7 +178,7 @@ if len(full[full.dataset == "meld"]):
 """)
 md("**Écarts appariés par graine** (même graine, même backbone, même perte). Chaque point est un backbone ; les barres sont des écarts-types sur les graines.")
 code(r"""
-pairs = [("prototype", "multihead"), ("prototype", "meanmlp"), ("prototype", "anchored")]
+pairs = [("prototype", "multihead"), ("prototype", "mean")]
 D = pd.concat([ts.paired(full, a, b).assign(comp=f"{a} − {b}") for a, b in pairs], ignore_index=True) if len(full) else pd.DataFrame()
 if len(D):
     d = D[D.dataset == "meld"]
@@ -194,6 +194,21 @@ if len(D):
     axs[0].legend(fontsize=8); plt.tight_layout(); plt.show()
     display(D[D.dataset == "meld"].sort_values(["comp", "loss"]).round(3))
 """)
+code(r"""
+# Test global : sur toutes les cellules (backbone × jeu × perte), les prototypes battent-ils les multi-têtes ?
+from scipy.stats import binomtest
+e = D[D.comp == "prototype − multihead"]
+k = int((e.delta > 0).sum())
+print(f"Prototypes > multi-têtes dans {k}/{len(e)} cellules ; écart moyen {e.delta.mean():+.2f} pp ; "
+      f"test des signes p = {binomtest(k, len(e)).pvalue:.4f}")
+""")
+md(r"""
+**Réponse à Q1.** Sur MELD, avec 5 backbones (deux familles de LLM, Gemma et Qwen, de 270M à 1,5B, plus un encodeur XLM-R) :
+
+1. **L'attention est ce qui compte, pas les prototypes.** Toute tête d'attention gagne 8 à 17 points de mF1 sur la moyenne des tokens. Mais les prototypes font **moins bien** que la simple attention multi-têtes dans presque toutes les configurations (écart moyen d'environ −1,3 point ; voir le test global ci-dessus, qui inclut aussi les autres jeux).
+2. **Le résultat ne dépend pas de Gemma.** Le classement des poolings est le même pour Gemma, Qwen et XLM-R. La taille aide modestement (Gemma-1B et Qwen-1,5B dépassent de 2 à 4 points les modèles de 270M et 0,5B). Les LLM décodeurs dépassent l'encodeur XLM-R de même taille avec l'attention, mais pas avec la moyenne.
+3. **Pourquoi ?** Rien n'ancre la requête $p_k$ à la classe $k$ (§1) : les « prototypes » sont 7 têtes concaténées, qui ajoutent ~2 M de paramètres au MLP. Sur ~10 000 exemples, cette capacité supplémentaire n'apporte rien et surajuste légèrement.
+""")
 md(r"""
 ### 5.1 La perte UniMER aide-t-elle ?
 
@@ -206,6 +221,9 @@ if len(g):
          pred_neutral=("pred_neutral", "mean"), pred_rare=("pred_rare", "mean")) * 100).round(1)
     display(t.unstack("loss").loc[:, ["mF1", "acc", "pred_neutral"]])
     print("Vraie part de neutral dans le test MELD : 48,1 % ; fear+disgust : 4,5 %")
+""")
+md(r"""
+**Lecture.** La perte de l'article ne change presque pas le macro-F1 (±1 point selon le backbone), mais elle **coûte 10 à 15 points d'exactitude** sur tous les backbones. Elle fait tomber la part de prédictions *neutral* à 26–32 %, alors que 48 % des énoncés sont neutres (entropie croisée : 54–57 %). Le *logit adjustment* (`la`, Gemma-1B) fait aussi bien en mF1 sans perdre d'exactitude. La pondération par nombre effectif et le terme KL sur-corrigent donc le déséquilibre.
 """)
 
 md(r"""
@@ -229,13 +247,20 @@ if len(full):
     if len(D):
         e = D[D.comp == "prototype − multihead"].copy(); e["imbalance"] = e.dataset.map(IMB)
         fig, ax = plt.subplots(figsize=(6.5, 3.4))
-        for loss, mk in [("unimer", "o"), ("ce", "s"), ("la", "^")]:
+        for loss, mk in [("unimer", "o"), ("ce", "s")]:
             s = e[e.loss == loss]
             ax.scatter(s.imbalance, s.delta, marker=mk, s=28, label=f"perte {loss}", alpha=.8)
         ax.set_xscale("log"); ax.axhline(0, color="#3d3d3a", lw=.8)
         ax.set_xlabel("ratio de déséquilibre max/min (échelle log)"); ax.set_ylabel("Δ mF1 prototypes − multi-têtes (pp)")
         ax.set_title("Q2 — le gain des prototypes suit-il le déséquilibre ? (un point = backbone × perte)")
         ax.legend(fontsize=8); plt.tight_layout(); plt.show()
+""")
+md(r"""
+**Réponse à Q2** (Gemma-1B gelé, 3 graines). Une remarque d'abord : M3ED est un corpus **chinois**, mais le pipeline UniMER lui-même a été conçu par une équipe américaine (Santa Clara), pas pour des données chinoises.
+
+- **Aucun gain des prototypes, sur aucun jeu** : ils sont à égalité ou en dessous des multi-têtes sur MELD, M3ED (chinois), EmoryNLP (anglais, peu déséquilibré) et AkaCE (akan).
+- **Le gain ne suit pas le déséquilibre** : il n'est pas plus grand sur M3ED (25:1) ou AkaCE (22:1) que sur EmoryNLP (4,5:1).
+- **La langue compte bien plus que le pooling.** EmoryNLP ≈ 41, M3ED ≈ 26, AkaCE ≈ 15 de mF1. Un petit LLM gelé connaît mal le chinois conversationnel et presque pas l'akan. Sur AkaCE, la perte de l'article fait même chuter l'exactitude à 17–19 % (contre 33–35 % avec l'entropie croisée).
 """)
 
 md(r"""
@@ -264,19 +289,30 @@ if len(mx):
     t = mx.groupby(["dataset", "attr", "model", "train", "test"]).mf1.mean().unstack("test") * 100
     display(Markdown("**Entraînement sur un groupe (ligne) → évaluation par groupe (colonne), mF1 % :**")); display(t.round(1))
 """)
+md(r"""
+**Réponse à Q3** (Gemma-1B gelé).
+
+- **MELD, genre.** Les énoncés d'hommes sont systématiquement plus difficiles : environ 2 à 5 points de mF1 de moins que ceux des femmes, pour tous les poolings et toutes les pertes. L'écart a toujours le même signe, mais il reste sous le seuil détectable sur MELD (≈ 8,5 points, §7) : c'est une **tendance, pas un résultat établi**.
+- **M3ED, genre.** Pas d'écart (≈ 26 contre 26,6).
+- **M3ED, âge.** Les enfants (250 énoncés de test) et les personnes âgées (114) obtiennent des scores plus bas, mais avec une très forte variance : ces groupes sont trop petits pour conclure.
+- **Entraîner sur un seul groupe n'aide pas ce groupe.** À effectif égal, un modèle entraîné sur les femmes n'est pas meilleur sur les femmes qu'un modèle mixte, ni pire sur les hommes. Sur MELD, le modèle entraîné sur les locutrices est même meilleur pour les deux genres. L'effet est donc lié aux **données** (certains énoncés sont plus ambigus), pas à un biais appris pendant l'entraînement.
+- **Le choix du pooling ne change pas ces écarts** : les prototypes ne réduisent ni n'augmentent l'écart entre groupes.
+""")
 
 md(r"""
 ## 8. Conclusions provisoires et suite
 
-*(Cette section est mise à jour à la fin de la grille ; voir `results/tierA/SUMMARY.md` pour les chiffres bruts.)*
+**Établi à ce stade (petits modèles, backbone gelé, 3 à 5 graines)**
+1. **Le pooling par prototypes n'apporte rien** par rapport à une attention multi-têtes standard. Le résultat est le même pour 5 backbones et 4 jeux de données, et les prototypes sont plus souvent légèrement en dessous (test des signes ci-dessus). L'ablation de l'article, sur une seule graine, ne permettait pas de voir ça.
+2. **Ce n'est pas propre à Gemma (Q1)** : mêmes conclusions pour Qwen et XLM-R. La taille du backbone aide un peu ; le pooling, non.
+3. **La perte anti-déséquilibre de l'article sur-corrige** : mF1 inchangé, mais −10 à −15 points d'exactitude, et le modèle prédit trop les classes rares. Un *logit adjustment* fait aussi bien sans ce coût.
+4. **Changer de jeu de données (Q2)** fait varier les scores de 15 à 41 de mF1, surtout selon la langue, mais ne fait apparaître aucun gain des prototypes, même sur les jeux très déséquilibrés.
+5. **Groupes démographiques (Q3)** : léger désavantage pour les énoncés d'hommes dans MELD (non significatif à cette taille), rien sur le genre dans M3ED, et des groupes d'âge trop petits pour conclure. Entraîner sur un seul groupe ne crée pas d'avantage pour ce groupe.
 
-**Établi à ce stade**
-- L'ablation de l'article (une graine) ne permet pas de conclure : le gain des prototypes est du même ordre que la variance entre graines.
-- Les « prototypes » ne sont pas ancrés aux classes : c'est une attention multi-têtes concaténée, dont l'avantage éventuel relève de la capacité.
-- Avec un petit backbone et peu de pas, la perte anti-déséquilibre provoque un effondrement vers les classes rares.
+**Limites** : backbones gelés et petits (≤ 1,5B, contre 12B dans l'article), texte seul, 3 graines pour la plupart des cellules.
 
 **Suite**
-- Confirmer les conclusions du niveau gelé avec LoRA sur GPU (Gemma-3-1B/4B/12B, Kaggle ou Jean Zay).
+- Confirmer avec LoRA et de plus gros backbones (Gemma-3-4B/12B) sur GPU : le notebook `colab/UniMER_colab.ipynb` est prêt.
 - Analyse multimodale (descriptions générées) et IEMOCAP (licence à demander).
 """)
 
