@@ -54,6 +54,7 @@ os.environ["HF_TOKEN"] = userdata.get("HF_TOKEN")
 code(r"""
 # 1b. Vérification de l'accès Hugging Face (modèles à licence)
 from huggingface_hub import HfApi, whoami
+ACCESS = set()
 try:
     print("Connecté à Hugging Face :", whoami()["name"])
 except Exception as e:
@@ -62,6 +63,7 @@ for m in ["google/gemma-3-1b-it", "google/gemma-3-4b-it", "meta-llama/Llama-3.2-
           "meta-llama/Llama-3.2-1B-Instruct", "Qwen/Qwen2.5-3B-Instruct"]:
     try:
         HfApi().auth_check(m)
+        ACCESS.add(m)
         print("OK      ", m)
     except Exception as e:
         print("REFUSÉ  ", m, "→ accepter la licence sur huggingface.co/" + m, "|", type(e).__name__)
@@ -99,6 +101,9 @@ def sh(cmd):
 
 for hf, datasets, phases in PLAN:
     short = hf.split("/")[-1]
+    if hf not in ACCESS:
+        print(f"⏭  {hf} : pas d'accès (licence non acceptée ou jeton refusé), modèle sauté")
+        continue
     for d in datasets.split():
         extra = "--max-train 20000" if d == "dailydialog" else ""
         if sh(f"python -m unimer_repro.cache_features --model {hf} --dataset {d} --dtype auto --bs 8 {extra}"):
