@@ -554,7 +554,9 @@ def fig_lora_ce():
         ax.set_xticks(x, [NAME[p].split(" (")[0] for p in pools], fontsize=6.5, rotation=15)
         ax.set_title(ttl, loc="left")
     axs[2].axhline(2.6, color=C["true"], lw=0.8, ls="--")
-    axs[0].legend(frameon=False, fontsize=6)
+    axs[2].set_ylim(bottom=0)
+    h, l = axs[0].get_legend_handles_labels()
+    fig.legend(h, l, frameon=False, fontsize=6.5, ncol=2, loc="upper center", bbox_to_anchor=(0.5, 1.1))
     save(fig, "fig15_lora_loss")
     return t
 

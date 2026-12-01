@@ -133,6 +133,12 @@ if (L["perte"] == "entropie croisée").any():
 else:
     print("Runs LoRA avec entropie croisée pas encore disponibles.")
 """)
+md(r"""
+**Lecture.**
+- **L'effondrement vient bien de la perte de l'article.** Avec l'entropie croisée, l'exactitude remonte de 24–27 % à 55–61 % (au-dessus de « toujours neutral »), le macro-F1 gagne 6 à 15 points, et *disgust* n'est plus sur-prédit.
+- **Mais à ce budget (1 époque), aucune perte ne règle les classes rares.** Avec l'entropie croisée, *fear* et *disgust* ne sont plus jamais prédits.
+- **Les prototypes ont le meilleur score moyen avec l'entropie croisée (31,9), mais pas de façon robuste.** Contre la moyenne, l'écart par graine vaut +5,6, +6,4 et −3,0 points. Contre les multi-têtes, il est gonflé par une graine où le modèle retenu est celui du pas 20. Avec LoRA, la variance entre graines reste de l'ordre des écarts entre poolings.
+""")
 
 md(r"""
 ## 5–7. Grille à backbone gelé : Q1, Q2, Q3

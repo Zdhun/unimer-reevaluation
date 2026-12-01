@@ -369,5 +369,49 @@
  "q3_m3ed_child": 20.6,
  "q3_m3ed_young": 26.8,
  "q3_m3ed_mid": 26.5,
- "q3_m3ed_old": 23.4
+ "q3_m3ed_old": 23.4,
+ "lora_ce": {
+  "mean|ce": {
+   "mf1": 28.9,
+   "acc": 58.7,
+   "neu": 72.3,
+   "dis": 0.0,
+   "n": 3
+  },
+  "mean|unimer": {
+   "mf1": 19.8,
+   "acc": 25.5,
+   "neu": 20.5,
+   "dis": 16.7,
+   "n": 3
+  },
+  "multihead|ce": {
+   "mf1": 21.7,
+   "acc": 55.4,
+   "neu": 81.6,
+   "dis": 0.0,
+   "n": 3
+  },
+  "multihead|unimer": {
+   "mf1": 15.8,
+   "acc": 27.2,
+   "neu": 35.5,
+   "dis": 24.0,
+   "n": 3
+  },
+  "prototype|ce": {
+   "mf1": 31.9,
+   "acc": 61.0,
+   "neu": 68.9,
+   "dis": 0.0,
+   "n": 3
+  },
+  "prototype|unimer": {
+   "mf1": 17.2,
+   "acc": 24.2,
+   "neu": 25.0,
+   "dis": 16.9,
+   "n": 3
+  }
+ }
 }
