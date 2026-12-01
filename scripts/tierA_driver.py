@@ -54,12 +54,37 @@ def jobs():
     return J
 
 
+def jobs_fast():
+    """Grille resserrée (~3 h) : 3 graines, comparaisons décisives seulement, par ordre de priorité."""
+    S3, J = SEEDS[:3], []
+    for m in ["gemma-3-270m-it", "gemma-3-1b-it", "Qwen2.5-0.5B-Instruct", "Qwen2.5-1.5B-Instruct",
+              "xlm-roberta-large", "gemma-3-4b-it", "Qwen2.5-3B-Instruct"]:            # Q1
+        for p in ["mean", "multihead", "prototype"]:
+            for l in ["unimer", "ce"]:
+                J += [(1, m, "meld", f"--pooling {p} --loss {l} --seed {s}") for s in S3]
+    for d in ["m3ed", "emorynlp", "akace"]:                                            # Q2
+        for p in ["multihead", "prototype"]:
+            for l in ["unimer", "ce"]:
+                J += [(2, "gemma-3-1b-it", d, f"--pooling {p} --loss {l} --seed {s}") for s in S3]
+    for d, groups, n in [("m3ed", ["speaker_gender=female", "speaker_gender=male", ""], 8600),   # Q3
+                         ("m3ed", ["speaker_age=young", "speaker_age=mid"], 6200),
+                         ("meld", ["speaker_gender=female", "speaker_gender=male", ""], 4600)]:
+        for g in groups:
+            for ss in range(2):
+                gg = f"--train-group {g} " if g else ""
+                J += [(3, "gemma-3-1b-it", d, f"{gg}--train-n {n} --subsample-seed {ss} --pooling prototype --loss ce --seed {s}")
+                      for s in S3[:2]]
+    for p, l in [("prototype", "la"), ("prototype", "wce"), ("multihead", "la"), ("single", "ce"), ("single", "unimer")]:
+        J += [(1.5, "gemma-3-1b-it", "meld", f"--pooling {p} --loss {l} --seed {s}") for s in S3]   # perte
+    return J
+
+
 def ready(m, d):
     return all((CACHE / m / d / s / "done").exists() for s in ["train", "dev", "test"])
 
 
 def extraction_running():
-    return subprocess.run(["pgrep", "-f", "tierA_extract.sh"], capture_output=True).returncode == 0
+    return subprocess.run(["pgrep", "-f", "tierA_extract"], capture_output=True).returncode == 0
 
 
 def main():
@@ -69,13 +94,14 @@ def main():
     ap.add_argument("--phases", default="", help="ex. 1,1.5,2 (défaut : toutes)")
     ap.add_argument("--out", default="", help="dossier de résultats (défaut : results/tierA)")
     ap.add_argument("--no-wait", action="store_true", help="ne pas attendre une extraction en cours")
+    ap.add_argument("--fast", action="store_true", help="grille resserrée (~3 h)")
     o = ap.parse_args()
     keep_m = set(o.models.split(",")) if o.models else None
     keep_p = {float(x) for x in o.phases.split(",")} if o.phases else None
     extra = ["--out", o.out] if o.out else []
     while True:
         todo = []
-        for ph, m, d, args in jobs():
+        for ph, m, d, args in (jobs_fast() if o.fast else jobs()):
             if (keep_m and m not in keep_m) or (keep_p and ph not in keep_p):
                 continue
             a = parser().parse_args(["--model", m, "--dataset", d] + args.split() + extra)

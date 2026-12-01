@@ -85,7 +85,7 @@ Pour chaque modèle : extraction des états cachés (cache local, effacé ensuit
 code(r"""
 import shutil
 PLAN = [  # (modèle HF, jeux à extraire, phases du pilote)
-    ("google/gemma-3-4b-it",             "meld m3ed emorynlp akace dailydialog", "1,2"),
+    ("google/gemma-3-4b-it",             "meld",                                 "1"),
     ("Qwen/Qwen2.5-3B-Instruct",         "meld",                                 "1"),
     ("meta-llama/Llama-3.2-3B-Instruct", "meld",                                 "1"),
     ("meta-llama/Llama-3.2-1B-Instruct", "meld",                                 "1"),
@@ -108,7 +108,7 @@ for hf, datasets, phases in PLAN:
         extra = "--max-train 20000" if d == "dailydialog" else ""
         if sh(f"python -m unimer_repro.cache_features --model {hf} --dataset {d} --dtype auto --bs 8 {extra}"):
             sh(f"python -m unimer_repro.cache_features --model {hf} --dataset {d} --dtype bf16 --bs 8 {extra}")
-    sh(f"python scripts/tierA_driver.py --models {short} --phases {phases} --no-wait --out {OUT}/tierA")
+    sh(f"python scripts/tierA_driver.py --models {short} --phases {phases} --fast --no-wait --out {OUT}/tierA")
     shutil.rmtree(f"cache/features/{short}", ignore_errors=True)
 """)
 
