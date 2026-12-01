@@ -52,6 +52,22 @@ os.environ["HF_TOKEN"] = userdata.get("HF_TOKEN")
 """.replace("{REPO}", REPO))
 
 code(r"""
+# 1b. Vérification de l'accès Hugging Face (modèles à licence)
+from huggingface_hub import HfApi, whoami
+try:
+    print("Connecté à Hugging Face :", whoami()["name"])
+except Exception as e:
+    print("⚠️ Jeton HF_TOKEN refusé :", repr(e)[:200])
+for m in ["google/gemma-3-1b-it", "google/gemma-3-4b-it", "meta-llama/Llama-3.2-3B-Instruct",
+          "meta-llama/Llama-3.2-1B-Instruct", "Qwen/Qwen2.5-3B-Instruct"]:
+    try:
+        HfApi().auth_check(m)
+        print("OK      ", m)
+    except Exception as e:
+        print("REFUSÉ  ", m, "→ accepter la licence sur huggingface.co/" + m, "|", type(e).__name__)
+""")
+
+code(r"""
 # 2. Données (téléchargées depuis les sources officielles, jamais redistribuées)
 if not os.path.exists("data/processed/meld/train.jsonl"):
     !bash scripts/data/download.sh && python -I scripts/data/build_processed.py | tail -3
@@ -74,8 +90,12 @@ PLAN = [  # (modèle HF, jeux à extraire, phases du pilote)
 ]
 
 def sh(cmd):
+    # Lance une commande ; en cas d'échec, affiche la fin de la sortie d'erreur.
     print("$", cmd, flush=True)
-    return subprocess.run(cmd, shell=True).returncode
+    r = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+    lines = [l for l in (r.stdout + r.stderr).splitlines() if "Warning" not in l and "warn(" not in l]
+    print("\n".join(lines[-(25 if r.returncode else 4):]), flush=True)
+    return r.returncode
 
 for hf, datasets, phases in PLAN:
     short = hf.split("/")[-1]
@@ -97,8 +117,8 @@ Configuration : LoRA r = 64 sur toutes les projections, 1 époque, contexte de 1
 
 code(r"""
 # Chronométrage rapide (480 exemples) : donne la durée d'un run complet ≈ temps × 21
-!python -m unimer_repro.train_full --model google/gemma-3-1b-it --dataset meld --pooling prototype --seed 0 \
-    --context 10 --max-len 192 --dtype fp32 --grad-ckpt --max-train 480 --eval-every 1000 --out /content/tmp_timing
+sh("python -m unimer_repro.train_full --model google/gemma-3-1b-it --dataset meld --pooling prototype --seed 0 "
+   "--context 10 --max-len 192 --dtype fp32 --grad-ckpt --max-train 480 --eval-every 1000 --out /content/tmp_timing")
 """)
 
 code(r"""

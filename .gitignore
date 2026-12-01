@@ -23,3 +23,4 @@ Enonce_Projet_UniMER_CPU.docx
 
 # AkaCE : même les étiquettes de test (y_true) ne sont pas redistribuées
 results/**/akace/
+.playwright-mcp/
