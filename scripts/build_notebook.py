@@ -107,6 +107,32 @@ md(r"""
 **Diagnostic : effondrement vers les classes rares.** Avec ~209 pas d'optimisation, le poids de *disgust* (~14 fois celui de *neutral*) et le terme KL dominent : le modèle prédit *disgust* jusqu'à 46 % du temps, et l'exactitude tombe sous celle de la référence « toujours neutral ».
 """)
 code("mf.fig_pred_dist(R)\nmf.fig_dev_curves(R)\nmf.fig_confusion(R)")
+md(r"""
+### 4.1 Avec LoRA, l'effondrement vient-il de la perte ?
+
+Mêmes runs LoRA (Gemma-3-270M, MELD complet, 1 époque, même configuration), mais avec l'**entropie croisée simple** à la place de la perte de l'article (sans poids de classes, sans lissage, sans KL). Graines 42, 123 et 456.
+""")
+code(r"""
+import glob
+rows = []
+for f in glob.glob(str(ROOT / "results/meld_full/ep1*_meld_gemma-3-270m-it_*_s*.json")):
+    r = json.load(open(f)); c = r["config"]
+    if c["seed"] not in (42, 123, 456):
+        continue
+    p = np.array(r["y_pred"])
+    rows.append({"perte": "entropie croisée" if c["tag"] == "ep1ce_" else "UniMER (article)", "pooling": c["pooling"],
+                 "graine": c["seed"], "mF1": 100 * r["mf1"], "acc": 100 * r["acc"],
+                 "% prédit neutral": 100 * (p == 0).mean(), "% prédit disgust": 100 * (p == 5).mean(),
+                 "pas retenu": r["best_step"]})
+L = pd.DataFrame(rows)
+if (L["perte"] == "entropie croisée").any():
+    t = L.groupby(["pooling", "perte"]).agg(n=("graine", "size"), **{k: (k, lambda x: f"{x.mean():.1f} ± {x.std():.1f}")
+                                                                     for k in ["mF1", "acc", "% prédit neutral", "% prédit disgust"]})
+    display(t)
+    print("Référence : 48,1 % de neutral et 2,6 % de disgust dans le test.")
+else:
+    print("Runs LoRA avec entropie croisée pas encore disponibles.")
+""")
 
 md(r"""
 ## 5–7. Grille à backbone gelé : Q1, Q2, Q3
@@ -223,7 +249,7 @@ if len(g):
     print("Vraie part de neutral dans le test MELD : 48,1 % ; fear+disgust : 4,5 %")
 """)
 md(r"""
-**Lecture.** La perte de l'article ne change presque pas le macro-F1 (±1 point selon le backbone), mais elle **coûte 10 à 15 points d'exactitude** sur tous les backbones. Elle fait tomber la part de prédictions *neutral* à 26–32 %, alors que 48 % des énoncés sont neutres (entropie croisée : 54–57 %). Le *logit adjustment* (`la`, Gemma-1B) fait aussi bien en mF1 sans perdre d'exactitude. La pondération par nombre effectif et le terme KL sur-corrigent donc le déséquilibre.
+**Lecture.** La perte de l'article ne change presque pas le macro-F1 (±1 point selon le backbone), mais elle **coûte 9 à 15 points d'exactitude** sur tous les backbones (moyenne sur les trois poolings). Elle fait tomber la part de prédictions *neutral* à 26–32 %, alors que 48 % des énoncés sont neutres (entropie croisée : 54–57 %). Le *logit adjustment* (`la`, Gemma-1B) fait aussi bien en mF1 sans perdre d'exactitude. La pondération par nombre effectif et le terme KL sur-corrigent donc le déséquilibre.
 """)
 
 md(r"""

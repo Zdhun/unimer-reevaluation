@@ -257,5 +257,117 @@
   23.781094527363184,
   28.173076923076923,
   19.572953736654807
- ]
+ ],
+ "q1_unimer_mean": {
+  "gemma-3-270m-it": 22.0,
+  "Qwen2.5-0.5B-Instruct": 23.2,
+  "xlm-roberta-large": 26.6,
+  "gemma-3-1b-it": 23.2,
+  "Qwen2.5-1.5B-Instruct": 25.3
+ },
+ "q1_unimer_multihead": {
+  "gemma-3-270m-it": 38.0,
+  "Qwen2.5-0.5B-Instruct": 39.1,
+  "xlm-roberta-large": 37.2,
+  "gemma-3-1b-it": 41.8,
+  "Qwen2.5-1.5B-Instruct": 42.1
+ },
+ "q1_unimer_prototype": {
+  "gemma-3-270m-it": 36.0,
+  "Qwen2.5-0.5B-Instruct": 38.1,
+  "xlm-roberta-large": 35.4,
+  "gemma-3-1b-it": 39.9,
+  "Qwen2.5-1.5B-Instruct": 40.6
+ },
+ "q1_ce_mean": {
+  "gemma-3-270m-it": 23.5,
+  "Qwen2.5-0.5B-Instruct": 26.0,
+  "xlm-roberta-large": 27.0,
+  "gemma-3-1b-it": 25.6,
+  "Qwen2.5-1.5B-Instruct": 26.9
+ },
+ "q1_ce_multihead": {
+  "gemma-3-270m-it": 38.9,
+  "Qwen2.5-0.5B-Instruct": 38.6,
+  "xlm-roberta-large": 38.6,
+  "gemma-3-1b-it": 42.7,
+  "Qwen2.5-1.5B-Instruct": 40.9
+ },
+ "q1_ce_prototype": {
+  "gemma-3-270m-it": 37.6,
+  "Qwen2.5-0.5B-Instruct": 38.8,
+  "xlm-roberta-large": 35.3,
+  "gemma-3-1b-it": 40.6,
+  "Qwen2.5-1.5B-Instruct": 40.0
+ },
+ "forest": {
+  "k": 1,
+  "n": 16,
+  "mean": -1.28,
+  "p": 0.000518798828125
+ },
+ "loss_unimer": {
+  "acc": {
+   "gemma-3-270m-it": 48.9,
+   "Qwen2.5-0.5B-Instruct": 51.9,
+   "xlm-roberta-large": 48.2,
+   "gemma-3-1b-it": 53.7,
+   "Qwen2.5-1.5B-Instruct": 54.8
+  },
+  "neu": {
+   "gemma-3-270m-it": 33.9,
+   "Qwen2.5-0.5B-Instruct": 36.2,
+   "xlm-roberta-large": 32.9,
+   "gemma-3-1b-it": 36.3,
+   "Qwen2.5-1.5B-Instruct": 38.2
+  }
+ },
+ "loss_ce": {
+  "acc": {
+   "gemma-3-270m-it": 60.0,
+   "Qwen2.5-0.5B-Instruct": 60.7,
+   "xlm-roberta-large": 59.0,
+   "gemma-3-1b-it": 62.9,
+   "Qwen2.5-1.5B-Instruct": 61.0
+  },
+  "neu": {
+   "gemma-3-270m-it": 54.6,
+   "Qwen2.5-0.5B-Instruct": 54.4,
+   "xlm-roberta-large": 56.7,
+   "gemma-3-1b-it": 57.0,
+   "Qwen2.5-1.5B-Instruct": 55.0
+  }
+ },
+ "q2_unimer_multihead": {
+  "emorynlp": 42.4,
+  "meld": 41.8,
+  "m3ed": 27.1,
+  "akace": 13.7
+ },
+ "q2_unimer_prototype": {
+  "emorynlp": 41.2,
+  "meld": 39.9,
+  "m3ed": 26.7,
+  "akace": 13.7
+ },
+ "q2_ce_multihead": {
+  "emorynlp": 41.3,
+  "meld": 42.7,
+  "m3ed": 26.3,
+  "akace": 15.2
+ },
+ "q2_ce_prototype": {
+  "emorynlp": 39.5,
+  "meld": 40.6,
+  "m3ed": 25.7,
+  "akace": 14.7
+ },
+ "q3_meld_female": 42.6,
+ "q3_meld_male": 39.5,
+ "q3_m3ed_female": 26.3,
+ "q3_m3ed_male": 26.3,
+ "q3_m3ed_child": 20.6,
+ "q3_m3ed_young": 26.8,
+ "q3_m3ed_mid": 26.5,
+ "q3_m3ed_old": 23.4
 }

@@ -5,6 +5,7 @@ Usage : .venv/bin/python paper/make_figures.py
 from __future__ import annotations
 
 import csv
+import sys
 import glob
 import json
 import statistics as st
@@ -383,6 +384,181 @@ def fig_demographics():
     save(fig, "fig9_demographics")
 
 
+# ---------------------------------------------------------------- Niveau gelé : Q1, perte, Q2, Q3
+MODELS_Q1 = ["gemma-3-270m-it", "Qwen2.5-0.5B-Instruct", "xlm-roberta-large", "gemma-3-1b-it", "Qwen2.5-1.5B-Instruct"]
+SHORTM = {"gemma-3-270m-it": "Gemma-270M", "Qwen2.5-0.5B-Instruct": "Qwen-0,5B", "xlm-roberta-large": "XLM-R-L",
+          "gemma-3-1b-it": "Gemma-1B", "Qwen2.5-1.5B-Instruct": "Qwen-1,5B"}
+LOSSN = {"unimer": "perte UniMER", "ce": "entropie croisée", "la": "logit adjustment", "wce": "CE pondérée"}
+
+
+def tier_a():
+    sys.path.insert(0, str(ROOT / "analysis"))
+    import pandas as pd
+    import tierA_summary as ts
+    df = ts.load()
+    df = pd.concat([df.reset_index(drop=True), ts.rare_share(df).reset_index(drop=True)], axis=1)
+    full = df[(df.group == "all") & (df.n == "full")]
+    return ts, df, full
+
+
+def fig_q1(full):
+    fig, axs = plt.subplots(1, 2, figsize=(COL2, 2.3), sharey=True)
+    pools = ["mean", "multihead", "prototype"]
+    w = 0.26
+    for ax, loss in zip(axs, ["unimer", "ce"]):
+        g = full[(full.dataset == "meld") & (full.loss == loss)]
+        x = np.arange(len(MODELS_Q1))
+        for i, p in enumerate(pools):
+            s = g[g.pool == p].groupby("model").mf1.agg(["mean", "std"]).reindex(MODELS_Q1) * 100
+            ax.bar(x + (i - 1) * w, s["mean"], w * 0.92, yerr=s["std"], color=C[p], label=NAME[p].split(" (")[0],
+                   error_kw=dict(lw=0.6, capsize=1.2))
+            NUMS[f"q1_{loss}_{p}"] = s["mean"].round(1).to_dict()
+        ax.set_xticks(x, [SHORTM[m] for m in MODELS_Q1], rotation=25, ha="right")
+        ax.set_title(f"({'ab'[loss == 'ce']}) {LOSSN[loss]}", loc="left")
+        ax.set_ylim(0, 52)
+    axs[0].set_ylabel("macro-F1 test (%)")
+    axs[0].legend(ncol=3, loc="upper left", frameon=False, fontsize=6.5, columnspacing=0.8)
+    save(fig, "fig10_q1_backbones")
+
+
+def fig_forest(ts, full):
+    import pandas as pd
+    D = ts.paired(full, "prototype", "multihead")
+    D = D[D.loss.isin(["unimer", "ce"])]
+    D = D.sort_values(["dataset", "model", "loss"]).reset_index(drop=True)
+    from scipy.stats import binomtest
+    k = int((D.delta > 0).sum())
+    NUMS["forest"] = {"k": k, "n": len(D), "mean": round(D.delta.mean(), 2), "p": binomtest(k, len(D)).pvalue}
+    fig, ax = plt.subplots(figsize=(COL1, 3.2))
+    y = np.arange(len(D))[::-1]
+    for loss, mk in [("unimer", "o"), ("ce", "s")]:
+        m = D.loss == loss
+        ax.errorbar(D.delta[m], y[m], xerr=D.sd[m], fmt=mk, ms=3.5, lw=0.7, capsize=1.5,
+                    color=C["prototype"] if loss == "unimer" else C["multihead"], label=LOSSN[loss])
+    ax.axvline(0, color=C["true"], lw=0.8)
+    ax.set_yticks(y, [f"{d.upper() if d != 'emorynlp' else 'EmoryNLP'} · {SHORTM.get(m, m)}" .replace("MELD", "MELD").replace("M3ED", "M3ED").replace("AKACE", "AkaCE")
+                      for d, m in zip(D.dataset, D.model)], fontsize=6)
+    ax.set_xlabel("Δ macro-F1, prototypes − multi-têtes (pp)")
+    ax.legend(frameon=True, fontsize=6, loc="lower right", framealpha=0.9, edgecolor="none")
+    ax.set_title(f"Prototypes > multi-têtes : {k}/{len(D)}", loc="left")
+    save(fig, "fig11_forest")
+
+
+def fig_loss(full):
+    g = full[(full.dataset == "meld") & (full.pool.isin(["multihead", "prototype"]))]
+    fig, axs = plt.subplots(1, 2, figsize=(COL2, 2.2))
+    losses = ["unimer", "ce"]
+    x = np.arange(len(MODELS_Q1))
+    for i, l in enumerate(losses):
+        s = g[g.loss == l].groupby("model").agg(acc=("acc", "mean"), neu=("pred_neutral", "mean")).reindex(MODELS_Q1) * 100
+        col = C["prototype"] if l == "unimer" else C["multihead"]
+        axs[0].bar(x + (i - .5) * .38, s.acc, .35, color=col, label=LOSSN[l])
+        axs[1].bar(x + (i - .5) * .38, s.neu, .35, color=col, label=LOSSN[l])
+        NUMS[f"loss_{l}"] = {"acc": s.acc.round(1).to_dict(), "neu": s.neu.round(1).to_dict()}
+    axs[1].axhline(48.1, color=C["true"], lw=0.8, ls="--")
+    axs[1].text(len(x) - .5, 49.5, "vraie part (48 %)", ha="right", fontsize=6, color=C["true"])
+    for ax, t in zip(axs, ["(a) Exactitude (%)", "(b) Part prédite « neutral » (%)"]):
+        ax.set_xticks(x, [SHORTM[m] for m in MODELS_Q1], rotation=25, ha="right")
+        ax.set_title(t, loc="left")
+    h, l = axs[0].get_legend_handles_labels()
+    fig.legend(h, l, frameon=False, fontsize=6.5, ncol=2, loc="upper center", bbox_to_anchor=(0.5, 1.08))
+    save(fig, "fig12_loss")
+
+
+def fig_q2(full):
+    g = full[(full.model == "gemma-3-1b-it") & (full.seed.isin([42, 123, 456]))]
+    ds = ["emorynlp", "meld", "m3ed", "akace"]
+    DN = {"emorynlp": "EmoryNLP\n(en, 4,5:1)", "meld": "MELD\n(en, 18:1)", "m3ed": "M3ED\n(zh, 25:1)", "akace": "AkaCE\n(ak, 22:1)"}
+    fig, axs = plt.subplots(1, 2, figsize=(COL2, 2.2), sharey=True)
+    x = np.arange(len(ds))
+    for ax, loss in zip(axs, ["unimer", "ce"]):
+        for i, p in enumerate(["multihead", "prototype"]):
+            s = g[(g.loss == loss) & (g.pool == p)].groupby("dataset").mf1.agg(["mean", "std"]).reindex(ds) * 100
+            ax.bar(x + (i - .5) * .38, s["mean"], .35, yerr=s["std"], color=C[p], label=NAME[p],
+                   error_kw=dict(lw=0.6, capsize=1.2))
+            NUMS[f"q2_{loss}_{p}"] = s["mean"].round(1).to_dict()
+        ax.set_xticks(x, [DN[d] for d in ds], fontsize=6.5)
+        ax.set_title(f"({'ab'[loss == 'ce']}) {LOSSN[loss]}", loc="left")
+    axs[0].set_ylabel("macro-F1 test (%)")
+    h, l = axs[0].get_legend_handles_labels()
+    fig.legend(h, l, frameon=False, fontsize=6.5, ncol=2, loc="upper center", bbox_to_anchor=(0.5, 1.08))
+    save(fig, "fig13_q2_datasets")
+
+
+def fig_q3(ts, df):
+    import pandas as pd
+    d1 = df[(df.model == "gemma-3-1b-it") & (df.seed.isin([42, 123, 456]))]
+    ph = ts.q3_posthoc(d1)
+    ph = ph[ph.pool.isin(["multihead", "prototype"]) & ph.loss.isin(["unimer", "ce"])]
+    mx = ts.q3_matrix(df[df.model == "gemma-3-1b-it"])
+    fig, axs = plt.subplots(1, 2, figsize=(COL2, 2.5), gridspec_kw={"width_ratios": [1.45, 1]})
+    fig.subplots_adjust(wspace=0.55)
+    groups = [("meld", "speaker_gender", "female", "MELD · F"), ("meld", "speaker_gender", "male", "MELD · H"),
+              ("m3ed", "speaker_gender", "female", "M3ED · F"), ("m3ed", "speaker_gender", "male", "M3ED · H"),
+              ("m3ed", "speaker_age", "child", "M3ED · enfants"), ("m3ed", "speaker_age", "young", "M3ED · jeunes"),
+              ("m3ed", "speaker_age", "mid", "M3ED · adultes"), ("m3ed", "speaker_age", "old", "M3ED · âgés")]
+    ax = axs[0]
+    for j, (d, a, v, lab) in enumerate(groups):
+        s = ph[(ph.dataset == d) & (ph.attr == a) & (ph.value == v)]
+        n = int(s.n_test.iloc[0]) if len(s) else 0
+        ax.bar(j, 100 * s.mf1.mean(), .7, yerr=100 * s.mf1.std(), color=C["prototype"] if "MELD" in lab else C["mean"],
+               error_kw=dict(lw=0.6, capsize=1.2))
+        ax.text(j, 2, f"n={n}", ha="center", fontsize=5.5, color="white", rotation=90, va="bottom")
+        NUMS[f"q3_{d}_{v}"] = round(100 * s.mf1.mean(), 1)
+    ax.set_xticks(range(len(groups)), [g[3] for g in groups], fontsize=6, rotation=35, ha="right")
+    ax.set_ylabel("macro-F1 test (%)")
+    ax.set_title("(a) Modèles entraînés sur tout le train", loc="left")
+    ax = axs[1]
+    m = mx[(mx.attr == "speaker_gender")].groupby(["dataset", "train", "test"]).mf1.mean().unstack("test") * 100
+    rows = [("meld", "all", "MELD mixte"), ("meld", "speaker_gender-female", "MELD femmes"), ("meld", "speaker_gender-male", "MELD hommes"),
+            ("m3ed", "all", "M3ED mixte"), ("m3ed", "speaker_gender-female", "M3ED femmes"), ("m3ed", "speaker_gender-male", "M3ED hommes")]
+    M = np.array([[m.loc[(d, t), "female"], m.loc[(d, t), "male"]] for d, t, _ in rows])
+    im = ax.imshow(M, cmap="Blues", vmin=M.min() - 5, vmax=M.max() + 2, aspect="auto")
+    for i in range(M.shape[0]):
+        for j in range(2):
+            ax.text(j, i, f"{M[i, j]:.1f}", ha="center", va="center", fontsize=6.5,
+                    color="white" if M[i, j] > M.min() + 0.6 * (M.max() - M.min()) else C["true"])
+    ax.set_xticks([0, 1], ["test femmes", "test hommes"], fontsize=6.5)
+    ax.set_yticks(range(len(rows)), [r[2] for r in rows], fontsize=6.5)
+    ax.grid(False)
+    ax.set_title("(b) Entraînement par groupe (eff. égal)", loc="left")
+    save(fig, "fig14_q3_groups")
+
+
+def fig_lora_ce():
+    import pandas as pd
+    rows = []
+    for f in glob.glob(str(ROOT / "results/meld_full/ep1*_meld_gemma-3-270m-it_*_s*.json")):
+        r = json.load(open(f)); c = r["config"]
+        if c["seed"] not in (42, 123, 456):
+            continue
+        p = np.array(r["y_pred"])
+        rows.append({"loss": "ce" if c["tag"] == "ep1ce_" else "unimer", "pool": c["pooling"], "mf1": 100 * r["mf1"],
+                     "acc": 100 * r["acc"], "neu": 100 * (p == 0).mean(), "dis": 100 * (p == 5).mean()})
+    L = pd.DataFrame(rows)
+    if not (L.loss == "ce").any():
+        return None
+    t = L.groupby(["pool", "loss"]).agg(["mean", "std", "size"])
+    NUMS["lora_ce"] = {f"{a}|{b}": {k: round(float(t.loc[(a, b), (k, "mean")]), 1) for k in ["mf1", "acc", "neu", "dis"]}
+                       | {"n": int(t.loc[(a, b), ("mf1", "size")])} for a, b in t.index}
+    fig, axs = plt.subplots(1, 3, figsize=(COL2, 2.0))
+    pools = ["mean", "multihead", "prototype"]
+    x = np.arange(3)
+    for i, l in enumerate(["unimer", "ce"]):
+        col = C["prototype"] if l == "unimer" else C["multihead"]
+        for ax, k in zip(axs, ["mf1", "acc", "dis"]):
+            s = [t.loc[(p, l), (k, "mean")] if (p, l) in t.index else np.nan for p in pools]
+            e = [t.loc[(p, l), (k, "std")] if (p, l) in t.index else np.nan for p in pools]
+            ax.bar(x + (i - .5) * .38, s, .35, yerr=e, color=col, label=LOSSN[l], error_kw=dict(lw=0.6, capsize=1.2))
+    for ax, ttl in zip(axs, ["(a) macro-F1", "(b) Exactitude", "(c) Part prédite « disgust »"]):
+        ax.set_xticks(x, [NAME[p].split(" (")[0] for p in pools], fontsize=6.5, rotation=15)
+        ax.set_title(ttl, loc="left")
+    axs[2].axhline(2.6, color=C["true"], lw=0.8, ls="--")
+    axs[0].legend(frameon=False, fontsize=6)
+    save(fig, "fig15_lora_loss")
+    return t
+
+
 if __name__ == "__main__":
     import sys
     sys.path.insert(0, str(ROOT))
@@ -396,6 +572,13 @@ if __name__ == "__main__":
     fig_dev_curves(R)
     fig_confusion(R)
     fig_demographics()
+    ts, df, full = tier_a()
+    fig_q1(full)
+    fig_forest(ts, full)
+    fig_loss(full)
+    fig_q2(full)
+    fig_q3(ts, df)
+    fig_lora_ce()
     out = {}
     for k, v in NUMS.items():
         out[str(k)] = v if not isinstance(v, dict) else {str(a): (b.tolist() if hasattr(b, "tolist") else b) for a, b in v.items()}
