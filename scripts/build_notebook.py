@@ -72,6 +72,7 @@ md(r"""
 | **Q4** — Des prototypes *réellement* ancrés à leur classe font-ils mieux ? | Variante où la tête *k* produit seule le logit *k* ; 5 backbones | **Ils réparent UniMER** (10 cas sur 10, ≈ 4 fois moins de paramètres), **mais égalent seulement l'attention multi-têtes** | 9.1 |
 | **Q5** — Les prototypes aident-ils les classes rares ? | F1 de *fear* et *disgust* ; bootstrap du test | **Non** : ils font *moins* bien que les multi-têtes sur ces classes ; aucun IC en leur faveur | 9.2, 9.3 |
 | **Q6** — À capacité égale, les prototypes rattrapent-ils les multi-têtes ? | Multi-têtes avec MLP 1024 (même nombre de paramètres), 5 backbones | **Non** (3 cas sur 10) ; la capacité en plus n'aide aucune des deux têtes | 9.6 |
+| **Q7** — La perte d'UniMER rend-elle les probabilités plus fiables ? | Calibration (ECE, diagrammes de fiabilité) à partir des logits de test, 4 jeux | **Oui sur M3ED et EmoryNLP** (ECE −12 à −16 points), **excessif sur MELD** (modèle trop peu confiant), effondrement sur DailyDialog | 9.8 |
 
 Les chiffres clés ci-dessous sont **recalculés à chaque exécution** à partir de `results/`.
 """)
@@ -412,6 +413,7 @@ Quatre questions de plus, pour tester l'explication du §1 et la solidité stati
 | **9.5** | Peut-on **réparer la perte** là où elle s'effondre (DailyDialog) ? Quelle composante est en cause ? | 24 runs |
 | **9.6** | À **capacité égale**, les prototypes rattrapent-ils les multi-têtes ? | 30 runs |
 | **9.7** | Les écarts démographiques (Q3) tiennent-ils sur **plusieurs backbones**, et face à un bootstrap **par locuteur** ? | prédictions existantes |
+| **9.8** | La perte d'UniMER rend-elle les probabilités du modèle **mieux ou moins bien calibrées** ? | logits existants |
 """)
 
 md("### 9.1 Prototypes réellement ancrés")
@@ -648,6 +650,69 @@ md(r"""
 """)
 
 md(r"""
+### 9.8 Calibration : les probabilités du modèle sont-elles fiables ?
+
+Un modèle est **bien calibré** si, parmi les prédictions faites avec 70 % de confiance, environ 70 % sont justes. Le lissage des étiquettes et le terme KL vers l'uniforme de la perte d'UniMER agissent directement sur la confiance : ils la font baisser. On mesure donc, à partir des logits de test déjà sauvegardés (aucun nouvel entraînement) :
+- l'**écart confiance − exactitude** : positif si le modèle est trop sûr de lui, négatif s'il ne l'est pas assez ;
+- l'**ECE** (*expected calibration error*, 15 intervalles) : l'écart moyen entre confiance et exactitude, 0 = calibration parfaite.
+
+Poolings moyenne, multi-têtes et prototypes ; toutes les graines. AkaCE est exclu (logits non redistribuables).
+""")
+code(r"""
+CAL, REL = ts.calibration()
+CAL["écart"] = CAL.conf - CAL.acc
+brut(CAL.round(4), "calibration_par_run")
+c = CAL[CAL["pool"].isin(["mean", "multihead", "prototype"])]
+DS = ["meld", "emorynlp", "m3ed", "dailydialog"]
+t = (c[c.loss.isin(["ce", "unimer"])].groupby(["dataset", "loss"])[["acc", "conf", "écart", "ece"]].mean() * 100).round(1)
+t.columns = ["exactitude", "confiance moyenne", "confiance − exactitude", "ECE"]
+display(Markdown("**Entropie croisée (`ce`) contre perte d'UniMER (`unimer`), moyenne sur backbones, poolings et graines (%) :**"))
+display(t.reindex(DS, level=0))
+_r = []
+for a in ["unimer", "la", "wce"]:
+    pv = c.pivot_table(index=["dataset", "model", "pool", "seed"], columns="loss", values=["ece", "nll"])
+    if a not in pv["ece"]:
+        continue
+    d = pd.DataFrame({"d": (pv["ece"][a] - pv["ece"]["ce"]) * 100, "dn": pv["nll"][a] - pv["nll"]["ce"]}).dropna()
+    for ds, g in d.groupby(level="dataset"):
+        _r.append({"perte comparée à ce": a, "jeu": ds, "runs appariés": len(g), "Δ ECE (pp)": round(g.d.mean(), 1),
+                   "ECE meilleure": f"{int((g.d < 0).sum())}/{len(g)}", "Δ log-vraisemblance négative": f"{g.dn.mean():+.2f}"})
+display(Markdown("**Comparaison appariée (même backbone, pooling, graine) ; Δ < 0 = mieux calibré que l'entropie croisée :**"))
+display(pd.DataFrame(_r))
+
+fig, axs = plt.subplots(1, 3, figsize=(13, 3.4))
+g = (c[c.loss.isin(["ce", "unimer"])].groupby(["dataset", "loss"])["écart"].mean() * 100).unstack().reindex(DS)
+x = np.arange(len(g))
+axs[0].bar(x - .2, g["ce"], .4, color="#8a8a85", label="entropie croisée")
+axs[0].bar(x + .2, g["unimer"], .4, color="#2a78d6", label="perte UniMER")
+axs[0].axhline(0, color="#3d3d3a", lw=.8); axs[0].set_xticks(x, [d.upper() if d != "dailydialog" else "DailyDialog" for d in g.index])
+axs[0].set_ylabel("confiance − exactitude (pp)"); axs[0].set_title("> 0 : trop sûr de lui ; < 0 : pas assez"); axs[0].legend(fontsize=8)
+e = (c[c.loss.isin(["ce", "unimer"])].groupby(["dataset", "loss"])["ece"].mean() * 100).unstack().reindex(DS)
+axs[1].bar(x - .2, e["ce"], .4, color="#8a8a85", label="entropie croisée")
+axs[1].bar(x + .2, e["unimer"], .4, color="#2a78d6", label="perte UniMER")
+axs[1].set_xticks(x, [d.upper() if d != "dailydialog" else "DailyDialog" for d in e.index])
+axs[1].set_ylabel("ECE (%)"); axs[1].set_title("Erreur de calibration (plus bas = mieux)"); axs[1].legend(fontsize=8)
+ax = axs[2]
+for loss, col, lab in [("ce", "#8a8a85", "entropie croisée"), ("unimer", "#2a78d6", "perte UniMER"), ("la", "#e8692e", "logit adjustment (Gemma-1B)")]:
+    r = REL[(REL.dataset == "meld") & (REL.loss == loss) & (REL["pool"] == "multihead")]
+    r = r[r.n >= 20]
+    if len(r):
+        ax.plot(r.conf * 100, r.acc * 100, "o-", ms=3, color=col, label=lab)
+ax.plot([0, 100], [0, 100], ":", color="#3d3d3a", lw=.8)
+ax.set_xlabel("confiance (%)"); ax.set_ylabel("exactitude (%)"); ax.set_xlim(10, 100); ax.set_ylim(0, 100)
+ax.set_title("Fiabilité · MELD · multi-têtes (au-dessus = pas assez confiant)", fontsize=9); ax.legend(fontsize=7)
+plt.suptitle("9.8 — Calibration selon la perte (pointillés : calibration parfaite)"); plt.tight_layout(); plt.show()
+""")
+md(r"""
+**Lecture.**
+- **Avec l'entropie croisée, les têtes sont trop sûres d'elles** sur tous les jeux : leur confiance moyenne dépasse leur exactitude de 5 points (MELD) à 21 points (M3ED).
+- **Sur M3ED et EmoryNLP, la perte d'UniMER corrige presque parfaitement ce défaut** : la confiance rejoint l'exactitude (écart ≈ 0) et l'ECE baisse de 12 à 16 points, dans 35 runs appariés sur 36. C'est un **avantage réel de la perte, que l'article ne mentionne pas** : le lissage et le terme KL jouent le rôle d'une calibration.
+- **Sur MELD, elle dépasse la cible** : le modèle devient trop *peu* sûr de lui (confiance inférieure de 10 points à l'exactitude). L'ECE ne s'améliore que de 2 points et la log-vraisemblance se dégrade. Le *logit adjustment* fait mieux (ECE −6 points, Gemma-1B).
+- **Sur DailyDialog, la calibration s'effondre** avec la prédiction (ECE 45 %), alors que la CE pondérée seule reste aussi bien calibrée que l'entropie croisée.
+- **Conclusion** : l'effet de la perte sur la calibration dépend du jeu. Il est bénéfique quand le modèle de base est très surconfiant, excessif sinon. Une solution standard et sans risque serait de **calibrer après coup** (*temperature scaling* sur le dev), ce que nous n'avons pas testé : seuls les logits de test sont sauvegardés.
+""")
+
+md(r"""
 ## 10. Conclusions et suite
 
 **Établi à ce stade (petits modèles, backbone gelé, 3 à 5 graines)**
@@ -655,7 +720,7 @@ md(r"""
 2. **Ce n'est pas propre à Gemma (Q1)** : mêmes conclusions pour Qwen et XLM-R. La taille du backbone aide un peu ; le pooling, non.
 3. **La perte anti-déséquilibre de l'article sur-corrige** : mF1 inchangé, mais −10 à −12 points d'exactitude sur MELD, et le modèle prédit trop les classes rares ; sur DailyDialog, l'exactitude s'effondre sous 2 % (§9.4–9.5). Un *logit adjustment* fait aussi bien sans ce coût.
 4. **Changer de jeu de données (Q2)** fait varier les scores de 15 à 41 de mF1, surtout selon la langue, mais ne fait apparaître aucun gain des prototypes, même sur les jeux très déséquilibrés.
-5. **Questions complémentaires (§9)** : des prototypes *réellement* ancrés à leur classe réparent le déficit d'UniMER, mais ne dépassent pas l'attention multi-têtes ; les prototypes d'UniMER font moins bien sur les classes rares ; sur un corpus très déséquilibré (DailyDialog), la perte de l'article s'effondre (96 % de prédictions *fear*), à cause du cumul des poids avec le lissage et le terme KL, et non des poids eux-mêmes ; enfin, à capacité égale, les prototypes ne rattrapent toujours pas les multi-têtes.
+5. **Questions complémentaires (§9)** : des prototypes *réellement* ancrés à leur classe réparent le déficit d'UniMER, mais ne dépassent pas l'attention multi-têtes ; les prototypes d'UniMER font moins bien sur les classes rares ; sur un corpus très déséquilibré (DailyDialog), la perte de l'article s'effondre (96 % de prédictions *fear*), à cause du cumul des poids avec le lissage et le terme KL, et non des poids eux-mêmes ; à capacité égale, les prototypes ne rattrapent toujours pas les multi-têtes ; enfin, **point en faveur de la perte** : elle corrige la surconfiance des têtes sur M3ED et EmoryNLP (calibration presque parfaite), mais va trop loin sur MELD (§9.8).
 6. **Groupes démographiques (Q3, §7 et §9.7)** : léger désavantage pour les énoncés d'hommes dans MELD, identique pour les 5 backbones, mais confondu avec les quelques personnages principaux (non significatif avec un bootstrap par locuteur) ; rien sur le genre dans M3ED, et des groupes d'âge trop petits pour conclure. Entraîner sur un seul groupe ne crée pas d'avantage pour ce groupe.
 
 **Limites** : backbones gelés et petits (≤ 1,5B, contre 12B dans l'article), texte seul, 3 graines pour la plupart des cellules. L'entraînement par groupe (Q3) n'a été fait que sur Gemma-3-1B.

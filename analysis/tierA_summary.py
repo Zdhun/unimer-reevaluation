@@ -277,3 +277,41 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def _softmax(L):
+    L = L - L.max(1, keepdims=True)
+    e = np.exp(L)
+    return e / e.sum(1, keepdims=True)
+
+
+def calibration(datasets=("meld", "m3ed", "emorynlp", "dailydialog"), n_bins=15):
+    """Calibration de chaque run (grille complète, groupe « all », variantes comprises), à partir des logits de test.
+    ECE : écart moyen |confiance − exactitude| sur `n_bins` intervalles de confiance (classe prédite).
+    Renvoie (runs, fiabilité) : une ligne par run ; et les points du diagramme de fiabilité par (jeu, perte)."""
+    rows, rel = [], []
+    edges = np.linspace(0, 1, n_bins + 1)
+    for f in RES.glob("*/*/*.json"):
+        m = PAT.match(f.stem)
+        if not m or f.parent.name not in datasets or m["group"] or m["n"]:
+            continue
+        r = json.loads(f.read_text())
+        if not r.get("test_logits"):
+            continue
+        P = _softmax(np.asarray(r["test_logits"], dtype=float))
+        y = np.asarray(r["y_true"])
+        conf, pred = P.max(1), P.argmax(1)
+        ok = (pred == y).astype(float)
+        b = np.clip(np.digitize(conf, edges) - 1, 0, n_bins - 1)
+        ece = sum(abs(ok[b == i].mean() - conf[b == i].mean()) * (b == i).mean() for i in range(n_bins) if (b == i).any())
+        loss = m["loss"] + (f" ({m['variant'][1:]})" if m["variant"] else "")
+        rows.append({"model": f.parent.parent.name, "dataset": f.parent.name, "pool": m["pool"], "loss": loss,
+                     "seed": int(m["seed"]), "acc": ok.mean(), "conf": conf.mean(), "ece": ece,
+                     "nll": -np.log(np.clip(P[np.arange(len(y)), y], 1e-12, None)).mean()})
+        for i in range(n_bins):
+            if (b == i).any():
+                rel.append({"dataset": f.parent.name, "pool": m["pool"], "loss": loss, "bin": i,
+                            "n": int((b == i).sum()), "conf_sum": conf[b == i].sum(), "ok_sum": ok[b == i].sum()})
+    rel = pd.DataFrame(rel).groupby(["dataset", "pool", "loss", "bin"])[["n", "conf_sum", "ok_sum"]].sum().reset_index()
+    rel["conf"], rel["acc"] = rel.conf_sum / rel.n, rel.ok_sum / rel.n
+    return pd.DataFrame(rows), rel[["dataset", "pool", "loss", "bin", "n", "conf", "acc"]]
