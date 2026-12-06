@@ -1,0 +1,255 @@
+dataset,pool,loss,k,combo,params_B,decodeurs_seuls,mf1,acc
+dailydialog,multihead,ce,1,Gemma-270M,0.27,True,37.875,83.738
+dailydialog,multihead,ce,1,"Qwen-0,5B",0.49,True,36.06,84.763
+dailydialog,multihead,ce,2,"Gemma-270M + Qwen-0,5B",0.76,True,37.692,85.211
+dailydialog,multihead,unimer,1,Gemma-270M,0.27,True,16.869,1.744
+dailydialog,multihead,unimer,1,"Qwen-0,5B",0.49,True,16.092,1.658
+dailydialog,multihead,unimer,2,"Gemma-270M + Qwen-0,5B",0.76,True,17.442,1.624
+dailydialog,prototype,ce,1,Gemma-270M,0.27,True,34.969,84.518
+dailydialog,prototype,ce,1,"Qwen-0,5B",0.49,True,33.656,84.862
+dailydialog,prototype,ce,2,"Gemma-270M + Qwen-0,5B",0.76,True,34.083,85.556
+dailydialog,prototype,unimer,1,Gemma-270M,0.27,True,14.193,1.404
+dailydialog,prototype,unimer,1,"Qwen-0,5B",0.49,True,13.132,1.382
+dailydialog,prototype,unimer,2,"Gemma-270M + Qwen-0,5B",0.76,True,15.223,1.46
+emorynlp,multihead,ce,1,Gemma-270M,0.27,True,39.795,47.591
+emorynlp,multihead,ce,1,"Qwen-0,5B",0.49,True,41.687,50.163
+emorynlp,multihead,ce,1,Gemma-1B,1.0,True,41.347,48.893
+emorynlp,multihead,ce,2,"Gemma-270M + Qwen-0,5B",0.76,True,41.733,50.391
+emorynlp,multihead,ce,2,Gemma-270M + Gemma-1B,1.27,True,42.629,50.684
+emorynlp,multihead,ce,2,"Qwen-0,5B + Gemma-1B",1.49,True,42.64,51.042
+emorynlp,multihead,ce,3,"Gemma-270M + Qwen-0,5B + Gemma-1B",1.76,True,42.56,51.139
+emorynlp,multihead,unimer,1,Gemma-270M,0.27,True,37.224,40.983
+emorynlp,multihead,unimer,1,"Qwen-0,5B",0.49,True,41.919,46.484
+emorynlp,multihead,unimer,1,Gemma-1B,1.0,True,42.366,46.517
+emorynlp,multihead,unimer,2,"Gemma-270M + Qwen-0,5B",0.76,True,42.027,45.866
+emorynlp,multihead,unimer,2,Gemma-270M + Gemma-1B,1.27,True,42.186,45.996
+emorynlp,multihead,unimer,2,"Qwen-0,5B + Gemma-1B",1.49,True,44.647,49.251
+emorynlp,multihead,unimer,3,"Gemma-270M + Qwen-0,5B + Gemma-1B",1.76,True,44.371,48.438
+emorynlp,prototype,ce,1,Gemma-270M,0.27,True,36.64,43.652
+emorynlp,prototype,ce,1,"Qwen-0,5B",0.49,True,38.928,46.842
+emorynlp,prototype,ce,1,Gemma-1B,1.0,True,39.515,47.591
+emorynlp,prototype,ce,2,"Gemma-270M + Qwen-0,5B",0.76,True,40.592,48.275
+emorynlp,prototype,ce,2,Gemma-270M + Gemma-1B,1.27,True,40.02,47.526
+emorynlp,prototype,ce,2,"Qwen-0,5B + Gemma-1B",1.49,True,41.787,49.74
+emorynlp,prototype,ce,3,"Gemma-270M + Qwen-0,5B + Gemma-1B",1.76,True,41.288,49.251
+emorynlp,prototype,unimer,1,Gemma-270M,0.27,True,35.807,40.495
+emorynlp,prototype,unimer,1,"Qwen-0,5B",0.49,True,40.477,44.727
+emorynlp,prototype,unimer,1,Gemma-1B,1.0,True,41.23,45.964
+emorynlp,prototype,unimer,2,"Gemma-270M + Qwen-0,5B",0.76,True,40.552,45.215
+emorynlp,prototype,unimer,2,Gemma-270M + Gemma-1B,1.27,True,41.135,45.964
+emorynlp,prototype,unimer,2,"Qwen-0,5B + Gemma-1B",1.49,True,43.186,47.982
+emorynlp,prototype,unimer,3,"Gemma-270M + Qwen-0,5B + Gemma-1B",1.76,True,43.316,48.34
+m3ed,multihead,ce,1,Gemma-270M,0.27,True,25.896,44.021
+m3ed,multihead,ce,1,"Qwen-0,5B",0.49,True,28.017,45.418
+m3ed,multihead,ce,1,Gemma-1B,1.0,True,26.295,42.077
+m3ed,multihead,ce,2,"Gemma-270M + Qwen-0,5B",0.76,True,27.983,46.79
+m3ed,multihead,ce,2,Gemma-270M + Gemma-1B,1.27,True,27.13,45.299
+m3ed,multihead,ce,2,"Qwen-0,5B + Gemma-1B",1.49,True,28.235,46.108
+m3ed,multihead,ce,3,"Gemma-270M + Qwen-0,5B + Gemma-1B",1.76,True,27.747,47.092
+m3ed,multihead,unimer,1,Gemma-270M,0.27,True,26.628,30.405
+m3ed,multihead,unimer,1,"Qwen-0,5B",0.49,True,27.783,30.739
+m3ed,multihead,unimer,1,Gemma-1B,1.0,True,27.141,32.548
+m3ed,multihead,unimer,2,"Gemma-270M + Qwen-0,5B",0.76,True,29.111,32.222
+m3ed,multihead,unimer,2,Gemma-270M + Gemma-1B,1.27,True,29.262,34.119
+m3ed,multihead,unimer,2,"Qwen-0,5B + Gemma-1B",1.49,True,29.486,33.492
+m3ed,multihead,unimer,3,"Gemma-270M + Qwen-0,5B + Gemma-1B",1.76,True,30.297,34.254
+m3ed,prototype,ce,1,Gemma-270M,0.27,True,25.147,41.252
+m3ed,prototype,ce,1,"Qwen-0,5B",0.49,True,27.308,44.545
+m3ed,prototype,ce,1,Gemma-1B,1.0,True,25.689,41.887
+m3ed,prototype,ce,2,"Gemma-270M + Qwen-0,5B",0.76,True,27.753,45.703
+m3ed,prototype,ce,2,Gemma-270M + Gemma-1B,1.27,True,26.465,44.426
+m3ed,prototype,ce,2,"Qwen-0,5B + Gemma-1B",1.49,True,28.07,45.735
+m3ed,prototype,ce,3,"Gemma-270M + Qwen-0,5B + Gemma-1B",1.76,True,28.551,47.512
+m3ed,prototype,unimer,1,Gemma-270M,0.27,True,25.543,29.723
+m3ed,prototype,unimer,1,"Qwen-0,5B",0.49,True,27.36,33.603
+m3ed,prototype,unimer,1,Gemma-1B,1.0,True,26.712,35.023
+m3ed,prototype,unimer,2,"Gemma-270M + Qwen-0,5B",0.76,True,28.06,33.452
+m3ed,prototype,unimer,2,Gemma-270M + Gemma-1B,1.27,True,28.177,34.317
+m3ed,prototype,unimer,2,"Qwen-0,5B + Gemma-1B",1.49,True,28.755,36.341
+m3ed,prototype,unimer,3,"Gemma-270M + Qwen-0,5B + Gemma-1B",1.76,True,29.377,35.785
+meld,multihead,ce,1,Gemma-270M,0.27,True,39.257,60.064
+meld,multihead,ce,1,"Qwen-0,5B",0.49,True,38.592,60.013
+meld,multihead,ce,1,XLM-R-large,0.56,False,38.608,60.294
+meld,multihead,ce,1,Gemma-1B,1.0,True,42.66,63.308
+meld,multihead,ce,1,"Qwen-1,5B",1.54,True,40.866,61.124
+meld,multihead,ce,2,"Gemma-270M + Qwen-0,5B",0.76,True,40.533,62.746
+meld,multihead,ce,2,Gemma-270M + XLM-R-large,0.83,False,40.624,63.193
+meld,multihead,ce,2,Gemma-270M + Gemma-1B,1.27,True,41.993,63.883
+meld,multihead,ce,2,"Gemma-270M + Qwen-1,5B",1.81,True,41.062,62.49
+meld,multihead,ce,2,"Qwen-0,5B + XLM-R-large",1.05,False,41.064,62.937
+meld,multihead,ce,2,"Qwen-0,5B + Gemma-1B",1.49,True,41.608,63.729
+meld,multihead,ce,2,"Qwen-0,5B + Qwen-1,5B",2.03,True,41.347,62.593
+meld,multihead,ce,2,XLM-R-large + Gemma-1B,1.56,False,42.42,64.713
+meld,multihead,ce,2,"XLM-R-large + Qwen-1,5B",2.1,False,42.324,63.627
+meld,multihead,ce,2,"Gemma-1B + Qwen-1,5B",2.54,True,42.642,63.921
+meld,multihead,ce,3,"Gemma-270M + Qwen-0,5B + XLM-R-large",1.32,False,41.805,64.47
+meld,multihead,ce,3,"Gemma-270M + Qwen-0,5B + Gemma-1B",1.76,True,41.326,64.508
+meld,multihead,ce,3,"Gemma-270M + Qwen-0,5B + Qwen-1,5B",2.3,True,42.033,63.819
+meld,multihead,ce,3,Gemma-270M + XLM-R-large + Gemma-1B,1.83,False,42.32,65.109
+meld,multihead,ce,3,"Gemma-270M + XLM-R-large + Qwen-1,5B",2.37,False,42.604,64.291
+meld,multihead,ce,3,"Gemma-270M + Gemma-1B + Qwen-1,5B",2.81,True,42.674,64.342
+meld,multihead,ce,3,"Qwen-0,5B + XLM-R-large + Gemma-1B",2.05,False,42.299,64.955
+meld,multihead,ce,3,"Qwen-0,5B + XLM-R-large + Qwen-1,5B",2.59,False,42.101,64.215
+meld,multihead,ce,3,"Qwen-0,5B + Gemma-1B + Qwen-1,5B",3.03,True,42.799,64.61
+meld,multihead,ce,3,"XLM-R-large + Gemma-1B + Qwen-1,5B",3.1,False,42.939,65.096
+meld,multihead,ce,4,"Gemma-270M + Qwen-0,5B + XLM-R-large + Gemma-1B",2.32,False,42.397,65.504
+meld,multihead,ce,4,"Gemma-270M + Qwen-0,5B + XLM-R-large + Qwen-1,5B",2.86,False,41.847,64.623
+meld,multihead,ce,4,"Gemma-270M + Qwen-0,5B + Gemma-1B + Qwen-1,5B",3.3,True,42.944,65.172
+meld,multihead,ce,4,"Gemma-270M + XLM-R-large + Gemma-1B + Qwen-1,5B",3.37,False,43.151,65.441
+meld,multihead,ce,4,"Qwen-0,5B + XLM-R-large + Gemma-1B + Qwen-1,5B",3.59,False,42.714,65.236
+meld,multihead,ce,5,"Gemma-270M + Qwen-0,5B + XLM-R-large + Gemma-1B + Qwen-1,5B",3.86,False,42.538,65.607
+meld,multihead,unimer,1,Gemma-270M,0.27,True,37.58,47.395
+meld,multihead,unimer,1,"Qwen-0,5B",0.49,True,39.146,53.244
+meld,multihead,unimer,1,XLM-R-large,0.56,False,37.187,47.765
+meld,multihead,unimer,1,Gemma-1B,1.0,True,41.818,54.457
+meld,multihead,unimer,1,"Qwen-1,5B",1.54,True,42.118,52.899
+meld,multihead,unimer,2,"Gemma-270M + Qwen-0,5B",0.76,True,41.428,54.444
+meld,multihead,unimer,2,Gemma-270M + XLM-R-large,0.83,False,39.924,50.983
+meld,multihead,unimer,2,Gemma-270M + Gemma-1B,1.27,True,42.471,54.266
+meld,multihead,unimer,2,"Gemma-270M + Qwen-1,5B",1.81,True,42.081,53.04
+meld,multihead,unimer,2,"Qwen-0,5B + XLM-R-large",1.05,False,41.365,54.955
+meld,multihead,unimer,2,"Qwen-0,5B + Gemma-1B",1.49,True,43.356,57.727
+meld,multihead,unimer,2,"Qwen-0,5B + Qwen-1,5B",2.03,True,43.14,56.718
+meld,multihead,unimer,2,XLM-R-large + Gemma-1B,1.56,False,42.969,55.39
+meld,multihead,unimer,2,"XLM-R-large + Qwen-1,5B",2.1,False,42.862,54.483
+meld,multihead,unimer,2,"Gemma-1B + Qwen-1,5B",2.54,True,44.562,57.28
+meld,multihead,unimer,3,"Gemma-270M + Qwen-0,5B + XLM-R-large",1.32,False,42.727,55.773
+meld,multihead,unimer,3,"Gemma-270M + Qwen-0,5B + Gemma-1B",1.76,True,43.622,57.011
+meld,multihead,unimer,3,"Gemma-270M + Qwen-0,5B + Qwen-1,5B",2.3,True,43.336,56.335
+meld,multihead,unimer,3,Gemma-270M + XLM-R-large + Gemma-1B,1.83,False,43.361,55.3
+meld,multihead,unimer,3,"Gemma-270M + XLM-R-large + Qwen-1,5B",2.37,False,43.031,54.534
+meld,multihead,unimer,3,"Gemma-270M + Gemma-1B + Qwen-1,5B",2.81,True,44.416,56.36
+meld,multihead,unimer,3,"Qwen-0,5B + XLM-R-large + Gemma-1B",2.05,False,44.031,57.854
+meld,multihead,unimer,3,"Qwen-0,5B + XLM-R-large + Qwen-1,5B",2.59,False,44.029,57.331
+meld,multihead,unimer,3,"Qwen-0,5B + Gemma-1B + Qwen-1,5B",3.03,True,44.719,58.761
+meld,multihead,unimer,3,"XLM-R-large + Gemma-1B + Qwen-1,5B",3.1,False,44.836,57.586
+meld,multihead,unimer,4,"Gemma-270M + Qwen-0,5B + XLM-R-large + Gemma-1B",2.32,False,44.473,57.765
+meld,multihead,unimer,4,"Gemma-270M + Qwen-0,5B + XLM-R-large + Qwen-1,5B",2.86,False,44.034,57.292
+meld,multihead,unimer,4,"Gemma-270M + Qwen-0,5B + Gemma-1B + Qwen-1,5B",3.3,True,44.689,57.957
+meld,multihead,unimer,4,"Gemma-270M + XLM-R-large + Gemma-1B + Qwen-1,5B",3.37,False,44.609,56.922
+meld,multihead,unimer,4,"Qwen-0,5B + XLM-R-large + Gemma-1B + Qwen-1,5B",3.59,False,45.101,58.914
+meld,multihead,unimer,5,"Gemma-270M + Qwen-0,5B + XLM-R-large + Gemma-1B + Qwen-1,5B",3.86,False,45.345,58.608
+meld,anchored,ce,1,Gemma-270M,0.27,True,39.181,59.617
+meld,anchored,ce,1,"Qwen-0,5B",0.49,True,40.17,61.801
+meld,anchored,ce,1,XLM-R-large,0.56,False,36.911,59.361
+meld,anchored,ce,1,Gemma-1B,1.0,True,42.249,62.375
+meld,anchored,ce,1,"Qwen-1,5B",1.54,True,43.354,62.669
+meld,anchored,ce,2,"Gemma-270M + Qwen-0,5B",0.76,True,40.843,63.04
+meld,anchored,ce,2,Gemma-270M + XLM-R-large,0.83,False,39.307,62.056
+meld,anchored,ce,2,Gemma-270M + Gemma-1B,1.27,True,43.101,63.576
+meld,anchored,ce,2,"Gemma-270M + Qwen-1,5B",1.81,True,42.923,63.321
+meld,anchored,ce,2,"Qwen-0,5B + XLM-R-large",1.05,False,39.967,62.912
+meld,anchored,ce,2,"Qwen-0,5B + Gemma-1B",1.49,True,43.183,64.342
+meld,anchored,ce,2,"Qwen-0,5B + Qwen-1,5B",2.03,True,43.433,64.202
+meld,anchored,ce,2,XLM-R-large + Gemma-1B,1.56,False,42.842,64.087
+meld,anchored,ce,2,"XLM-R-large + Qwen-1,5B",2.1,False,42.168,63.525
+meld,anchored,ce,2,"Gemma-1B + Qwen-1,5B",2.54,True,44.095,64.547
+meld,anchored,ce,3,"Gemma-270M + Qwen-0,5B + XLM-R-large",1.32,False,40.939,64.036
+meld,anchored,ce,3,"Gemma-270M + Qwen-0,5B + Gemma-1B",1.76,True,43.254,64.738
+meld,anchored,ce,3,"Gemma-270M + Qwen-0,5B + Qwen-1,5B",2.3,True,42.807,64.713
+meld,anchored,ce,3,Gemma-270M + XLM-R-large + Gemma-1B,1.83,False,42.862,64.789
+meld,anchored,ce,3,"Gemma-270M + XLM-R-large + Qwen-1,5B",2.37,False,42.367,64.662
+meld,anchored,ce,3,"Gemma-270M + Gemma-1B + Qwen-1,5B",2.81,True,43.925,64.955
+meld,anchored,ce,3,"Qwen-0,5B + XLM-R-large + Gemma-1B",2.05,False,42.179,64.7
+meld,anchored,ce,3,"Qwen-0,5B + XLM-R-large + Qwen-1,5B",2.59,False,42.739,64.955
+meld,anchored,ce,3,"Qwen-0,5B + Gemma-1B + Qwen-1,5B",3.03,True,44.469,65.032
+meld,anchored,ce,3,"XLM-R-large + Gemma-1B + Qwen-1,5B",3.1,False,43.853,65.109
+meld,anchored,ce,4,"Gemma-270M + Qwen-0,5B + XLM-R-large + Gemma-1B",2.32,False,42.979,65.338
+meld,anchored,ce,4,"Gemma-270M + Qwen-0,5B + XLM-R-large + Qwen-1,5B",2.86,False,42.368,65.096
+meld,anchored,ce,4,"Gemma-270M + Qwen-0,5B + Gemma-1B + Qwen-1,5B",3.3,True,44.154,65.568
+meld,anchored,ce,4,"Gemma-270M + XLM-R-large + Gemma-1B + Qwen-1,5B",3.37,False,44.607,65.773
+meld,anchored,ce,4,"Qwen-0,5B + XLM-R-large + Gemma-1B + Qwen-1,5B",3.59,False,43.881,65.619
+meld,anchored,ce,5,"Gemma-270M + Qwen-0,5B + XLM-R-large + Gemma-1B + Qwen-1,5B",3.86,False,43.596,65.734
+meld,anchored,unimer,1,Gemma-270M,0.27,True,37.997,49.272
+meld,anchored,unimer,1,"Qwen-0,5B",0.49,True,40.448,52.414
+meld,anchored,unimer,1,XLM-R-large,0.56,False,36.698,46.398
+meld,anchored,unimer,1,Gemma-1B,1.0,True,41.611,53.487
+meld,anchored,unimer,1,"Qwen-1,5B",1.54,True,42.117,55.3
+meld,anchored,unimer,2,"Gemma-270M + Qwen-0,5B",0.76,True,41.161,53.806
+meld,anchored,unimer,2,Gemma-270M + XLM-R-large,0.83,False,40.517,51.584
+meld,anchored,unimer,2,Gemma-270M + Gemma-1B,1.27,True,42.217,54.547
+meld,anchored,unimer,2,"Gemma-270M + Qwen-1,5B",1.81,True,42.127,55.415
+meld,anchored,unimer,2,"Qwen-0,5B + XLM-R-large",1.05,False,40.966,53.078
+meld,anchored,unimer,2,"Qwen-0,5B + Gemma-1B",1.49,True,43.124,55.849
+meld,anchored,unimer,2,"Qwen-0,5B + Qwen-1,5B",2.03,True,42.982,56.271
+meld,anchored,unimer,2,XLM-R-large + Gemma-1B,1.56,False,42.273,53.883
+meld,anchored,unimer,2,"XLM-R-large + Qwen-1,5B",2.1,False,42.522,54.764
+meld,anchored,unimer,2,"Gemma-1B + Qwen-1,5B",2.54,True,43.874,56.909
+meld,anchored,unimer,3,"Gemma-270M + Qwen-0,5B + XLM-R-large",1.32,False,42.096,54.291
+meld,anchored,unimer,3,"Gemma-270M + Qwen-0,5B + Gemma-1B",1.76,True,43.021,55.939
+meld,anchored,unimer,3,"Gemma-270M + Qwen-0,5B + Qwen-1,5B",2.3,True,42.846,56.437
+meld,anchored,unimer,3,Gemma-270M + XLM-R-large + Gemma-1B,1.83,False,42.96,55.07
+meld,anchored,unimer,3,"Gemma-270M + XLM-R-large + Qwen-1,5B",2.37,False,42.8,55.607
+meld,anchored,unimer,3,"Gemma-270M + Gemma-1B + Qwen-1,5B",2.81,True,43.373,56.884
+meld,anchored,unimer,3,"Qwen-0,5B + XLM-R-large + Gemma-1B",2.05,False,43.588,55.645
+meld,anchored,unimer,3,"Qwen-0,5B + XLM-R-large + Qwen-1,5B",2.59,False,43.615,56.59
+meld,anchored,unimer,3,"Qwen-0,5B + Gemma-1B + Qwen-1,5B",3.03,True,43.841,57.216
+meld,anchored,unimer,3,"XLM-R-large + Gemma-1B + Qwen-1,5B",3.1,False,44.057,56.948
+meld,anchored,unimer,4,"Gemma-270M + Qwen-0,5B + XLM-R-large + Gemma-1B",2.32,False,43.741,56.232
+meld,anchored,unimer,4,"Gemma-270M + Qwen-0,5B + XLM-R-large + Qwen-1,5B",2.86,False,43.383,56.577
+meld,anchored,unimer,4,"Gemma-270M + Qwen-0,5B + Gemma-1B + Qwen-1,5B",3.3,True,43.777,57.229
+meld,anchored,unimer,4,"Gemma-270M + XLM-R-large + Gemma-1B + Qwen-1,5B",3.37,False,43.729,56.986
+meld,anchored,unimer,4,"Qwen-0,5B + XLM-R-large + Gemma-1B + Qwen-1,5B",3.59,False,43.983,57.101
+meld,anchored,unimer,5,"Gemma-270M + Qwen-0,5B + XLM-R-large + Gemma-1B + Qwen-1,5B",3.86,False,43.726,57.011
+meld,prototype,ce,1,Gemma-270M,0.27,True,37.573,59.847
+meld,prototype,ce,1,"Qwen-0,5B",0.49,True,38.823,61.43
+meld,prototype,ce,1,XLM-R-large,0.56,False,35.342,57.739
+meld,prototype,ce,1,Gemma-1B,1.0,True,40.587,62.414
+meld,prototype,ce,1,"Qwen-1,5B",1.54,True,39.96,60.856
+meld,prototype,ce,2,"Gemma-270M + Qwen-0,5B",0.76,True,39.834,63.487
+meld,prototype,ce,2,Gemma-270M + XLM-R-large,0.83,False,38.144,61.941
+meld,prototype,ce,2,Gemma-270M + Gemma-1B,1.27,True,41.292,64.01
+meld,prototype,ce,2,"Gemma-270M + Qwen-1,5B",1.81,True,41.611,63.308
+meld,prototype,ce,2,"Qwen-0,5B + XLM-R-large",1.05,False,39.349,63.052
+meld,prototype,ce,2,"Qwen-0,5B + Gemma-1B",1.49,True,41.521,64.598
+meld,prototype,ce,2,"Qwen-0,5B + Qwen-1,5B",2.03,True,41.539,63.678
+meld,prototype,ce,2,XLM-R-large + Gemma-1B,1.56,False,39.695,63.474
+meld,prototype,ce,2,"XLM-R-large + Qwen-1,5B",2.1,False,40.699,62.835
+meld,prototype,ce,2,"Gemma-1B + Qwen-1,5B",2.54,True,42.426,64.432
+meld,prototype,ce,3,"Gemma-270M + Qwen-0,5B + XLM-R-large",1.32,False,39.401,64.087
+meld,prototype,ce,3,"Gemma-270M + Qwen-0,5B + Gemma-1B",1.76,True,41.856,65.045
+meld,prototype,ce,3,"Gemma-270M + Qwen-0,5B + Qwen-1,5B",2.3,True,41.854,64.623
+meld,prototype,ce,3,Gemma-270M + XLM-R-large + Gemma-1B,1.83,False,40.137,64.278
+meld,prototype,ce,3,"Gemma-270M + XLM-R-large + Qwen-1,5B",2.37,False,40.913,64.304
+meld,prototype,ce,3,"Gemma-270M + Gemma-1B + Qwen-1,5B",2.81,True,42.428,64.866
+meld,prototype,ce,3,"Qwen-0,5B + XLM-R-large + Gemma-1B",2.05,False,41.375,65.083
+meld,prototype,ce,3,"Qwen-0,5B + XLM-R-large + Qwen-1,5B",2.59,False,41.34,64.457
+meld,prototype,ce,3,"Qwen-0,5B + Gemma-1B + Qwen-1,5B",3.03,True,42.87,65.147
+meld,prototype,ce,3,"XLM-R-large + Gemma-1B + Qwen-1,5B",3.1,False,42.085,64.483
+meld,prototype,ce,4,"Gemma-270M + Qwen-0,5B + XLM-R-large + Gemma-1B",2.32,False,40.847,65.083
+meld,prototype,ce,4,"Gemma-270M + Qwen-0,5B + XLM-R-large + Qwen-1,5B",2.86,False,40.918,64.93
+meld,prototype,ce,4,"Gemma-270M + Qwen-0,5B + Gemma-1B + Qwen-1,5B",3.3,True,42.645,65.287
+meld,prototype,ce,4,"Gemma-270M + XLM-R-large + Gemma-1B + Qwen-1,5B",3.37,False,41.986,65.096
+meld,prototype,ce,4,"Qwen-0,5B + XLM-R-large + Gemma-1B + Qwen-1,5B",3.59,False,42.032,65.338
+meld,prototype,ce,5,"Gemma-270M + Qwen-0,5B + XLM-R-large + Gemma-1B + Qwen-1,5B",3.86,False,42.011,65.543
+meld,prototype,unimer,1,Gemma-270M,0.27,True,35.705,49.08
+meld,prototype,unimer,1,"Qwen-0,5B",0.49,True,38.064,50.613
+meld,prototype,unimer,1,XLM-R-large,0.56,False,35.436,48.723
+meld,prototype,unimer,1,Gemma-1B,1.0,True,39.925,53.001
+meld,prototype,unimer,1,"Qwen-1,5B",1.54,True,40.648,56.679
+meld,prototype,unimer,2,"Gemma-270M + Qwen-0,5B",0.76,True,39.962,53.665
+meld,prototype,unimer,2,Gemma-270M + XLM-R-large,0.83,False,38.434,52.784
+meld,prototype,unimer,2,Gemma-270M + Gemma-1B,1.27,True,41.012,55.223
+meld,prototype,unimer,2,"Gemma-270M + Qwen-1,5B",1.81,True,41.658,57.356
+meld,prototype,unimer,2,"Qwen-0,5B + XLM-R-large",1.05,False,39.088,53.155
+meld,prototype,unimer,2,"Qwen-0,5B + Gemma-1B",1.49,True,40.934,54.968
+meld,prototype,unimer,2,"Qwen-0,5B + Qwen-1,5B",2.03,True,42.28,57.433
+meld,prototype,unimer,2,XLM-R-large + Gemma-1B,1.56,False,40.529,54.751
+meld,prototype,unimer,2,"XLM-R-large + Qwen-1,5B",2.1,False,41.28,57.229
+meld,prototype,unimer,2,"Gemma-1B + Qwen-1,5B",2.54,True,43.448,58.774
+meld,prototype,unimer,3,"Gemma-270M + Qwen-0,5B + XLM-R-large",1.32,False,40.732,55.057
+meld,prototype,unimer,3,"Gemma-270M + Qwen-0,5B + Gemma-1B",1.76,True,41.733,56.232
+meld,prototype,unimer,3,"Gemma-270M + Qwen-0,5B + Qwen-1,5B",2.3,True,43.364,58.289
+meld,prototype,unimer,3,Gemma-270M + XLM-R-large + Gemma-1B,1.83,False,41.303,56.079
+meld,prototype,unimer,3,"Gemma-270M + XLM-R-large + Qwen-1,5B",2.37,False,42.167,57.727
+meld,prototype,unimer,3,"Gemma-270M + Gemma-1B + Qwen-1,5B",2.81,True,43.66,59.055
+meld,prototype,unimer,3,"Qwen-0,5B + XLM-R-large + Gemma-1B",2.05,False,41.682,56.156
+meld,prototype,unimer,3,"Qwen-0,5B + XLM-R-large + Qwen-1,5B",2.59,False,43.025,58.25
+meld,prototype,unimer,3,"Qwen-0,5B + Gemma-1B + Qwen-1,5B",3.03,True,43.809,58.889
+meld,prototype,unimer,3,"XLM-R-large + Gemma-1B + Qwen-1,5B",3.1,False,43.842,58.991
+meld,prototype,unimer,4,"Gemma-270M + Qwen-0,5B + XLM-R-large + Gemma-1B",2.32,False,42.279,57.126
+meld,prototype,unimer,4,"Gemma-270M + Qwen-0,5B + XLM-R-large + Qwen-1,5B",2.86,False,43.312,58.672
+meld,prototype,unimer,4,"Gemma-270M + Qwen-0,5B + Gemma-1B + Qwen-1,5B",3.3,True,43.809,59.195
+meld,prototype,unimer,4,"Gemma-270M + XLM-R-large + Gemma-1B + Qwen-1,5B",3.37,False,43.581,59.221
+meld,prototype,unimer,4,"Qwen-0,5B + XLM-R-large + Gemma-1B + Qwen-1,5B",3.59,False,43.931,59.451
+meld,prototype,unimer,5,"Gemma-270M + Qwen-0,5B + XLM-R-large + Gemma-1B + Qwen-1,5B",3.86,False,43.895,59.4

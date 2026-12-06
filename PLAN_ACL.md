@@ -17,7 +17,7 @@
 | **Q1** | Les composants d'UniMER aident-ils les petits modèles ? | L'attention oui (+14,8 pp, 10/10 significatifs après Holm) ; prototypes et perte non (aucun gain significatif sur 26 et 38 cellules) | §5, §6.1, §6.2, §8 / §4, §5, §9.10 |
 | **Q2** | L'effet change-t-il avec la taille (0,27B → 1,5B) ? | Non pour le pooling ; le coût de la perte baisse légèrement (+0,5 pp par doublement, p = 0,02, cellules non indépendantes) | §8 / §9.10 |
 | **Q3** | Tient-il d'un jeu et d'une langue à l'autre ? | Aucun gain des prototypes sur 5 jeux ; la langue domine (14 à 42 de mF1) ; pas de lien avec le déséquilibre, même à 492:1 | §6.3 / §6, §9.4 |
-| **Q4** | Pourquoi les échecs, et comment les corriger ? | Têtes non ancrées (ancrées : 10/10 contre UniMER, au niveau des multi-têtes) ; effondrement de la perte = cumul poids + lissage + KL ; effet de la perte ≈ décalage des priors, reproductible après coup | §7 / §9.1, §9.5, §9.6, §9.9 |
+| **Q4** | Pourquoi les échecs, et comment les corriger ? | Têtes non ancrées (ancrées : 10/10 contre UniMER, au niveau des multi-têtes) ; effondrement de la perte = cumul poids + lissage + KL ; effet de la perte ≈ décalage des priors ; avec τ ≈ 0,5 réglé sur une moitié du test, la correction après coup bat la perte d'UniMER dans 35 cellules sur 39 (+3,6 pp) et la CE dans 36 sur 39 (+1,0 pp). Ensembles de graines : +1,6 pp presque gratuit (83/85) ; ensembles de backbones peu rentables | §7, §9 / §9.1, §9.5, §9.6, §9.9, §9.11, §9.12 |
 | **Q5** | Écarts selon le genre ou l'âge ? | Faibles, venant des données, indépendants du pooling ; MELD : genre confondu avec les personnages | §6.4 / §7, §9.7 |
 
 La réanalyse des chiffres publiés (meilleure graine contre run unique, déséquilibre de M3ED faux) reste dans l'introduction comme motivation.
@@ -32,7 +32,8 @@ Aucun article trouvé qui étudie la réaction de petits LLM à une recette ERC 
 - Quatre tailles de décodeurs : pas d'extrapolation de la courbe de taille.
 - Backbone gelé pour presque tous les runs ; seul LoRA : Gemma-270M sur 1 époque (instable).
 - 3 graines par cellule (5 pour Gemma-270M sur MELD) ; compensé en partie par le bootstrap sur les énoncés.
-- τ de la correction des priors : seul τ = 1 est propre ; la valeur utile n'est estimée que sur le test (pas de logits de dev).
+- τ de la correction des priors : réglé sur une moitié du test et évalué sur l'autre (pas de logits de dev) ; honnête, mais un vrai dev reste préférable.
+- Ensembles : coût approché par la somme des paramètres, sans mesure de latence.
 - Grille incomplète : Qwen-1,5B et XLM-R sur MELD seul ; DailyDialog sur deux backbones ; AkaCE exclu des tests (prédictions non redistribuables).
 - Papier encore en français : à traduire pour ARR.
 
@@ -40,7 +41,7 @@ Aucun article trouvé qui étudie la réaction de petits LLM à une recette ERC 
 
 1. **Tailles 3–4B à backbone gelé** (Qwen2.5-3B, Gemma-3-4B, Llama-3.2-3B) : 2 à 3 jours, GPU 12 Go suffisant.
 2. **LoRA stable à 1B**, perte d'UniMER contre CE, 3 graines, plusieurs époques : 1 à 2 jours GPU.
-3. **Enregistrer les logits du dev et passer à 10 graines** (têtes gelées, ~30 s par run) : régler τ proprement, resserrer les tests.
+3. **Enregistrer les logits du dev et passer à 10 graines** (têtes gelées, ~30 s par run) : confirmer τ sur un vrai dev, resserrer les tests, mesurer les ensembles de graines au-delà de 5 têtes.
 4. Compléter la grille (tous backbones × tous jeux).
 5. Tokenisation des langues peu dotées (akan) : facteur probablement plus limitant que la méthode.
 6. Traduction en anglais et mise au format ARR.
