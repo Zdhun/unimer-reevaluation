@@ -34,7 +34,7 @@ md(r"""
 
 **Exécution.** Le notebook tourne sur un simple clone du dépôt (`pip install -r requirements.txt`, puis *Run All*, moins d'une minute sur CPU), **sans** les jeux de données ni les caches de features : les quelques informations qui en dépendent (effectifs M3ED, groupes démographiques du test, scores AkaCE non redistribuables) sont versionnées sous forme agrégée dans `results/public/` et `paper/figs/numbers.json`.
 
-**Plan.** §0 résultats en un coup d'œil · §1 l'article et sa logique · §2 ce que l'article ne montre pas · §3 reproduction (sous-ensemble CPU) · §4 MELD complet avec LoRA · §5–7 Q1, Q2, Q3 avec backbones gelés · §8 conclusions et suite.
+**Plan.** §0 résultats en un coup d'œil · §1 l'article et sa logique · §2 ce que l'article ne montre pas · §3 reproduction (sous-ensemble CPU) · §4 MELD complet avec LoRA · §5–7 Q1, Q2, Q3 avec backbones gelés · §9 questions complémentaires · §10 conclusions et suite.
 """)
 
 code(r"""
@@ -623,12 +623,12 @@ md(r"""
 """)
 
 md(r"""
-## 8. Conclusions provisoires et suite
+## 10. Conclusions et suite
 
 **Établi à ce stade (petits modèles, backbone gelé, 3 à 5 graines)**
 1. **Le pooling par prototypes n'apporte rien** par rapport à une attention multi-têtes standard. Le résultat est le même pour 5 backbones et 4 jeux de données, et les prototypes sont plus souvent légèrement en dessous (test des signes ci-dessus). L'ablation de l'article, sur une seule graine, ne permettait pas de voir ça.
 2. **Ce n'est pas propre à Gemma (Q1)** : mêmes conclusions pour Qwen et XLM-R. La taille du backbone aide un peu ; le pooling, non.
-3. **La perte anti-déséquilibre de l'article sur-corrige** : mF1 inchangé, mais −10 à −12 points d'exactitude sur MELD, et le modèle prédit trop les classes rares ; sur DailyDialog, l'exactitude s'effondre à 1,5 % (§9.4). Un *logit adjustment* fait aussi bien sans ce coût.
+3. **La perte anti-déséquilibre de l'article sur-corrige** : mF1 inchangé, mais −10 à −12 points d'exactitude sur MELD, et le modèle prédit trop les classes rares ; sur DailyDialog, l'exactitude s'effondre sous 2 % (§9.4–9.5). Un *logit adjustment* fait aussi bien sans ce coût.
 4. **Changer de jeu de données (Q2)** fait varier les scores de 15 à 41 de mF1, surtout selon la langue, mais ne fait apparaître aucun gain des prototypes, même sur les jeux très déséquilibrés.
 5. **Questions complémentaires (§9)** : des prototypes *réellement* ancrés à leur classe réparent le déficit d'UniMER, mais ne dépassent pas l'attention multi-têtes ; les prototypes d'UniMER font moins bien sur les classes rares ; sur un corpus très déséquilibré (DailyDialog), la perte de l'article s'effondre (96 % de prédictions *fear*), à cause du cumul des poids avec le lissage et le terme KL, et non des poids eux-mêmes ; enfin, à capacité égale, les prototypes ne rattrapent toujours pas les multi-têtes.
 6. **Groupes démographiques (Q3, §7 et §9.7)** : léger désavantage pour les énoncés d'hommes dans MELD, identique pour les 5 backbones, mais confondu avec les quelques personnages principaux (non significatif avec un bootstrap par locuteur) ; rien sur le genre dans M3ED, et des groupes d'âge trop petits pour conclure. Entraîner sur un seul groupe ne crée pas d'avantage pour ce groupe.

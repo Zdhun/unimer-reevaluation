@@ -96,7 +96,9 @@ def group_meta(model, dataset):
         g = meld_gender()
         for r in meta:
             r["speaker_gender"] = g.get(r.get("speaker"))
-    return pd.DataFrame(meta)
+    meta = pd.DataFrame(meta)
+    meta["speaker_id"] = pd.factorize(meta["speaker"])[0]   # même codage que results/public/ (bootstrap par locuteur)
+    return meta
 
 
 def q3_posthoc(df):
