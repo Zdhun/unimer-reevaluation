@@ -1,5 +1,6 @@
 import numpy as np
 import torch
+from conftest import needs_data
 
 from unimer_repro.data_ext import build_split
 from unimer_repro.model_ext import (AnchoredPrototypePooling, EmotionClassifierExt, MultiHeadAttentionPooling,
@@ -53,6 +54,7 @@ def test_classifier_ext_direct_logits():
         assert logits.shape == (3, 7)
 
 
+@needs_data
 def test_meld_jsonl_matches_csv_counts():
     for split, n in (("train", 9989), ("dev", 1109), ("test", 2610)):
         x, y, _ = build_split("meld", split, 3)

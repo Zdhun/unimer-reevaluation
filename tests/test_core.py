@@ -1,5 +1,6 @@
 import numpy as np
 import torch
+from conftest import needs_data
 
 from unimer_repro.data import LABELS, build_inputs, load_meld, make_subset
 from unimer_repro.loss_metrics import UniMERLoss, effective_number_weights, scores
@@ -60,6 +61,7 @@ def test_macro_f1_counts_all_seven_classes():
     assert np.isclose(s["mf1"], 2 / 7)  # classes absentes comptent pour 0 (zero_division=0)
 
 
+@needs_data
 def test_meld_counts_match_paper_table2():
     tr = load_meld("train")
     vc = tr["Emotion"].value_counts()
@@ -67,6 +69,7 @@ def test_meld_counts_match_paper_table2():
     assert set(vc.index) == set(LABELS)
 
 
+@needs_data
 def test_context_same_dialogue_only():
     full = load_meld("train")
     sub = full[(full.Dialogue_ID == 0) & (full.Utterance_ID == 0)]
