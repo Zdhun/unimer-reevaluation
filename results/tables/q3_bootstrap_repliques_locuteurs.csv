@@ -1,0 +1,23 @@
+,dataset,attr,écart,model,runs,n_locuteurs,delta,ci_lo,ci_hi,bootstrap,significatif
+0,meld,speaker_gender,female − male,Qwen2.5-0.5B-Instruct,24,37 / 33,3.73,0.94,6.3,répliques,oui
+1,meld,speaker_gender,female − male,Qwen2.5-1.5B-Instruct,24,37 / 33,3.67,0.81,6.63,répliques,oui
+2,meld,speaker_gender,female − male,gemma-3-1b-it,30,37 / 33,3.73,0.8,6.76,répliques,oui
+3,meld,speaker_gender,female − male,gemma-3-270m-it,54,37 / 33,3.12,0.61,5.62,répliques,oui
+4,meld,speaker_gender,female − male,xlm-roberta-large,24,37 / 33,2.68,0.3,5.14,répliques,oui
+5,meld,speaker_gender,female − male,Qwen2.5-0.5B-Instruct,24,37 / 33,3.73,-0.04,8.3,locuteurs,non
+6,meld,speaker_gender,female − male,Qwen2.5-1.5B-Instruct,24,37 / 33,3.67,-1.06,12.94,locuteurs,non
+7,meld,speaker_gender,female − male,gemma-3-1b-it,30,37 / 33,3.73,-1.61,12.17,locuteurs,non
+8,meld,speaker_gender,female − male,gemma-3-270m-it,54,37 / 33,3.12,0.26,8.89,locuteurs,oui
+9,meld,speaker_gender,female − male,xlm-roberta-large,24,37 / 33,2.68,-0.54,7.49,locuteurs,non
+10,m3ed,speaker_gender,female − male,Qwen2.5-0.5B-Instruct,12,56 / 61,-1.01,-2.95,1.02,répliques,non
+11,m3ed,speaker_gender,female − male,gemma-3-1b-it,12,56 / 61,-0.06,-1.91,1.96,répliques,non
+12,m3ed,speaker_gender,female − male,gemma-3-270m-it,12,56 / 61,-1.72,-3.71,0.17,répliques,non
+13,m3ed,speaker_gender,female − male,Qwen2.5-0.5B-Instruct,12,56 / 61,-1.05,-4.04,2.1,locuteurs,non
+14,m3ed,speaker_gender,female − male,gemma-3-1b-it,12,56 / 61,-0.15,-2.79,2.84,locuteurs,non
+15,m3ed,speaker_gender,female − male,gemma-3-270m-it,12,56 / 61,-1.91,-4.67,0.89,locuteurs,non
+16,m3ed,speaker_age,child − young,Qwen2.5-0.5B-Instruct,12,7 / 52,-2.0,-6.53,1.62,répliques,non
+17,m3ed,speaker_age,child − young,gemma-3-1b-it,12,7 / 52,-6.17,-9.57,-3.28,répliques,oui
+18,m3ed,speaker_age,child − young,gemma-3-270m-it,12,7 / 52,-3.89,-7.88,-0.04,répliques,oui
+19,m3ed,speaker_age,child − young,Qwen2.5-0.5B-Instruct,12,7 / 52,-2.13,-10.24,1.64,locuteurs,non
+20,m3ed,speaker_age,child − young,gemma-3-1b-it,12,7 / 52,-6.33,-12.28,-2.87,locuteurs,oui
+21,m3ed,speaker_age,child − young,gemma-3-270m-it,12,7 / 52,-3.97,-9.81,-0.81,locuteurs,oui

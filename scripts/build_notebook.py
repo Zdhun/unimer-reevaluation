@@ -52,6 +52,9 @@ import make_figures as mf          # figures du papier intermédiaire, recalcul�
 %config InlineBackend.figure_format = "retina"
 mf.save = lambda fig, name: (display(fig), plt.close(fig))   # affichage dans le notebook au lieu d'un fichier
 pd.set_option("display.precision", 1)
+TAB = ROOT / "results" / "tables"; TAB.mkdir(parents=True, exist_ok=True)   # tableaux complets (le notebook n'affiche que des résumés)
+def brut(t, name):
+    t.to_csv(TAB / f"{name}.csv"); print(f"Tableau complet : results/tables/{name}.csv")
 """)
 
 md(r"""
@@ -251,7 +254,11 @@ if len(full[full.dataset == "meld"]):
     plt.tight_layout(); plt.show()
     piv = (full[full.dataset == "meld"].groupby(["model", "loss", "pool"]).mf1.agg(lambda x: f"{100*x.mean():.1f} ± {100*x.std():.1f}")
            .unstack("pool"))
-    display(piv.loc[sorted(piv.index, key=lambda k: (SIZE.get(k[0], 9), k[1]))])
+    brut(piv.loc[sorted(piv.index, key=lambda k: (SIZE.get(k[0], 9), k[1]))], "q1_meld_mf1_par_backbone")
+    _g = full[(full.dataset == "meld") & full.loss.isin(["unimer", "ce"]) & full["pool"].isin(["mean", "single", "multihead", "prototype"])]
+    _r = (_g.groupby(["pool", "loss"]).mf1.mean().unstack("loss") * 100).round(1).reindex(["mean", "single", "multihead", "prototype"])[["unimer", "ce"]]
+    _r.index = [POOLN.get(i, i) for i in _r.index]
+    display(Markdown("**Résumé : macro-F1 (%) sur MELD par pooling, moyenne sur les 5 backbones et les graines**")); display(_r)
 """)
 md("**Écarts appariés par graine** (même graine, même backbone, même perte). Chaque point est un backbone ; les barres sont des écarts-types sur les graines.")
 code(r"""
@@ -269,7 +276,10 @@ if len(D):
             ax.set_xticks(np.arange(len(e)), [SHORTM.get(m, m) for m in e.model], rotation=30, ha="right")
         ax.axhline(0, color="#3d3d3a", lw=.8); ax.set_title(f"perte = {loss}"); ax.set_ylabel("Δ macro-F1 (pp)")
     axs[0].legend(fontsize=8); plt.tight_layout(); plt.show()
-    display(D[D.dataset == "meld"].sort_values(["comp", "loss"]).round(3))
+    brut(D.sort_values(["comp", "dataset", "loss"]).round(3), "ecarts_apparies")
+    _r = D[D.dataset == "meld"].groupby(["comp", "loss"]).agg(backbones=("delta", "size"), gagnés=("delta", lambda x: int((x > 0).sum())),
+                                                            écart_moyen_pp=("delta", "mean")).round(2)
+    display(Markdown("**Résumé MELD** (gagnés = backbones où le premier pooling fait mieux)")); display(_r)
 """)
 code(r"""
 # Test global : sur toutes les cellules (backbone × jeu × perte), les prototypes battent-ils les multi-têtes ?
@@ -296,7 +306,10 @@ g = full[full.dataset == "meld"]
 if len(g):
     t = (g.groupby(["model", "pool", "loss"]).agg(mF1=("mf1", "mean"), acc=("acc", "mean"),
          pred_neutral=("pred_neutral", "mean"), pred_rare=("pred_rare", "mean")) * 100).round(1)
-    display(t.unstack("loss").loc[:, ["mF1", "acc", "pred_neutral"]])
+    brut(t.unstack("loss"), "perte_meld_par_backbone")
+    _r = (g[g["pool"].isin(["mean", "multihead", "prototype"])].groupby("loss")[["mf1", "acc", "pred_neutral", "pred_rare"]].mean() * 100).round(1)
+    _r.columns = ["macro-F1", "exactitude", "% prédit neutral", "% prédit fear+disgust"]
+    display(Markdown("**Résumé : MELD, moyenne sur backbones, poolings (moyenne, multi-têtes, prototypes) et graines**")); display(_r)
     print("Vraie part de neutral dans le test MELD : 48,1 % ; fear+disgust : 4,5 %")
 """)
 code("mf.fig_loss(full)   # têtes multi-têtes et prototypes, MELD")
@@ -324,7 +337,10 @@ code(r"""
 IMB = {"meld": 18.0, "m3ed": 25.4, "emorynlp": 4.5, "akace": 22.2, "dailydialog": 491.8}
 if len(full):
     t = (full.groupby(["dataset", "model", "loss", "pool"]).mf1.mean() * 100).unstack("pool").round(1)
-    display(t)
+    brut(t, "q2_mf1_par_jeu_backbone_perte")
+    _r = (full[full["pool"].isin(["mean", "multihead", "prototype"]) & full.loss.isin(["unimer", "ce"])]
+          .groupby(["dataset", "pool"]).mf1.mean().unstack("pool") * 100).round(1)[["mean", "multihead", "prototype"]]
+    display(Markdown("**Résumé : macro-F1 (%) par jeu et pooling, moyenne sur backbones, pertes UniMER et CE, graines**")); display(_r)
     if len(D):
         e = D[D.comp == "prototype − multihead"].copy(); e["imbalance"] = e.dataset.map(IMB)
         fig, ax = plt.subplots(figsize=(6.5, 3.4))
@@ -475,7 +491,11 @@ ax.set_xlabel("Δ macro-F1 prototypes − multi-têtes (pp), IC 95 % bootstrap")
 plt.tight_layout(); plt.show()
 print(f"{int(sig.sum())}/{len(BS)} intervalles excluent 0 ; dont en faveur des prototypes : {int((BS.ci_lo > 0).sum())}. "
       f"Aucun intervalle ne permet de conclure à un gain des prototypes." if (BS.ci_lo > 0).sum() == 0 else "")
-display(BS.round(2))
+brut(BS.round(2), "bootstrap_prototypes_vs_multitetes")
+_r = BS.assign(sig_multi=BS.ci_hi < 0, sig_proto=BS.ci_lo > 0).groupby("dataset").agg(
+    configurations=("delta", "size"), écart_moyen_pp=("delta", "mean"),
+    IC_en_faveur_multitêtes=("sig_multi", "sum"), IC_en_faveur_prototypes=("sig_proto", "sum")).round(2)
+display(_r)
 """)
 md(r"""
 **Lecture.** Pour une configuration prise isolément, l'écart est souvent compatible avec 0 : le test de MELD est trop petit pour trancher sur une seule cellule. Mais **aucun intervalle n'est en faveur des prototypes**, et ceux qui excluent 0 vont tous dans le sens des multi-têtes. C'est l'accumulation de cellules (test des signes du §0) qui rend la conclusion solide, et non une cellule particulière. (Sur un clone public, AkaCE n'apparaît pas ici : ses prédictions ne sont pas redistribuables.)
@@ -487,8 +507,10 @@ q2 = full[(full.dataset != "meld") & full.loss.isin(["unimer", "ce"])]
 P = ts.paired(q2, "prototype", "multihead")
 if len(P):
     P["imbalance"] = P.dataset.map(IMB)
-    display((q2[q2["pool"].isin(["multihead", "prototype"])].groupby(["dataset", "model", "loss", "pool"]).mf1.mean() * 100)
-            .unstack("pool").round(1))
+    brut((q2[q2["pool"].isin(["multihead", "prototype"])].groupby(["dataset", "model", "loss", "pool"]).mf1.mean() * 100)
+         .unstack("pool").round(1), "q2_elargi_par_backbone")
+    display(P.groupby("dataset").agg(cellules=("delta", "size"), prototypes_meilleurs=("delta", lambda x: int((x > 0).sum())),
+                                     écart_moyen_pp=("delta", "mean")).round(2))
     fig, ax = plt.subplots(figsize=(7, 3.4))
     for mdl, mk in zip(sorted(P.model.unique(), key=lambda k: SIZE.get(k, 9)), "osD^v"):
         e = P[P.model == mdl]
@@ -611,7 +633,10 @@ for ax, ((ds, attr), g) in zip(axs, Q.groupby(["dataset", "attr"], sort=False)):
     ax.axvline(0, color="#3d3d3a", lw=.8); ax.set_yticks(y, [SHORTM.get(m, m) for m in models])
     ax.set_title(f"{ds.upper()} · {g['écart'].iloc[0]}"); ax.set_xlabel("Δ macro-F1 (pp), IC 95 %")
 axs[0].legend(fontsize=7, loc="lower right"); plt.tight_layout(); plt.show()
-display(Q.round(1))
+brut(Q.round(2), "q3_bootstrap_repliques_locuteurs")
+display(Q.groupby(["dataset", "écart", "bootstrap"], sort=False).agg(
+    backbones=("delta", "size"), écart_moyen_pp=("delta", "mean"),
+    significatifs=("significatif", lambda x: f"{int((x == 'oui').sum())}/{len(x)}")).round(1))
 """)
 md(r"""
 **Lecture.**
