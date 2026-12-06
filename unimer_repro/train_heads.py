@@ -231,6 +231,8 @@ def run(a):
 def out_path(a) -> Path:
     tag = f"_{a.train_group.replace('=', '-')}" if a.train_group else ""
     tag += f"_n{a.train_n}-{a.subsample_seed}" if a.train_n else ""
+    tag += f"_b{a.beta:g}" if a.beta != 0.9999 else ""          # variantes (hors grille principale)
+    tag += f"_h{a.mlp_hidden}" if a.mlp_hidden != 256 else ""
     return Path(a.out) / a.model / a.dataset / f"{a.pooling}_{a.loss}{tag}_s{a.seed}.json"
 
 

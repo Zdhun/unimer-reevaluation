@@ -61,13 +61,14 @@ md(r"""
 |---|---|---|---|
 | **A1** — Les prototypes améliorent le pooling (+1,4 pp sur MELD) | Moyenne des 5 graines publiées ; LoRA sur 5 graines ; 32 configurations à backbone gelé (5 backbones sur MELD, 3 sur les autres jeux) | **Non établi.** Gain nul sur la moyenne publiée ; prototypes < multi-têtes dans 28 cas sur 32 ; une seule tête suffit | 2, 4, 5, 9.4 |
 | **A2** — Le gain croît avec le déséquilibre | Recomptage de M3ED ; 5 jeux de 4,5:1 à 492:1 (DailyDialog) | **Non.** M3ED est à 25:1 (et non 11:1) ; aucune corrélation (ρ ≈ 0) ; à 492:1, les prototypes font *moins* bien | 2, 6, 9.4 |
-| **A3** — La perte protège les classes rares | Même tête, perte de l'article contre entropie croisée et *logit adjustment* | **Sur-correction.** Macro-F1 inchangé, exactitude en forte baisse ; effondrement avec LoRA ; sur DailyDialog, 96 % des prédictions vont à *fear* (exactitude 1,5 %) | 4.1, 5.1, 9.4 |
+| **A3** — La perte protège les classes rares | Même tête, perte de l'article contre entropie croisée et *logit adjustment* | **Sur-correction.** Macro-F1 inchangé, exactitude en forte baisse ; effondrement avec LoRA ; sur DailyDialog, 96 % des prédictions vont à *fear* (exactitude 1,5 %). En cause : poids extrêmes **combinés** au lissage et au terme KL (la CE pondérée seule fait mieux) | 4.1, 5.1, 9.4, 9.5 |
 | F1 de *fear* 39,6 et *disgust* 48,1 sur MELD | LoRA, Gemma-3-270M, texte seul | **Non reproduit** (≈ 4), mais non concluant : modèle 44 fois plus petit, sans vidéo | 4 |
 | **Q1** — Autres backbones que Gemma | Gemma 270M / 1B, Qwen 0,5B / 1,5B, XLM-R-large | **Mêmes conclusions** pour les cinq ; la taille aide un peu (+2 à +4 pp) | 5 |
 | **Q2** — Autres jeux de données | EmoryNLP (en), M3ED (zh), AkaCE (akan), DailyDialog (en, 492:1) ; 3 backbones | **Aucun gain des prototypes** (3 cellules sur 22) ; la langue domine (macro-F1 de 14 à 42) | 6, 9.4 |
-| **Q3** — Groupes démographiques | Genre (MELD, M3ED), âge (M3ED) ; entraînement par groupe | **Écarts faibles**, venant des données, indépendants du pooling | 7 |
+| **Q3** — Groupes démographiques | Genre (MELD, M3ED), âge (M3ED) ; entraînement par groupe ; 5 backbones ; bootstrap par locuteur | **Écarts faibles**, identiques pour tous les backbones et indépendants du pooling ; l'écart de genre de MELD ne résiste pas au bootstrap par locuteur (genre et personnage confondus) | 7, 9.7 |
 | **Q4** — Des prototypes *réellement* ancrés à leur classe font-ils mieux ? | Variante où la tête *k* produit seule le logit *k* ; 5 backbones | **Ils réparent UniMER** (10 cas sur 10, ≈ 4 fois moins de paramètres), **mais égalent seulement l'attention multi-têtes** | 9.1 |
 | **Q5** — Les prototypes aident-ils les classes rares ? | F1 de *fear* et *disgust* ; bootstrap du test | **Non** : ils font *moins* bien que les multi-têtes sur ces classes ; aucun IC en leur faveur | 9.2, 9.3 |
+| **Q6** — À capacité égale, les prototypes rattrapent-ils les multi-têtes ? | Multi-têtes avec MLP 1024 (même nombre de paramètres), 5 backbones | **Non** (3 cas sur 10) ; la capacité en plus n'aide aucune des deux têtes | 9.6 |
 
 Les chiffres clés ci-dessous sont **recalculés à chaque exécution** à partir de `results/`.
 """)
@@ -392,6 +393,9 @@ Quatre questions de plus, pour tester l'explication du §1 et la solidité stati
 | **9.2** | Les prototypes aident-ils au moins les **classes rares** (*fear*, *disgust*), leur raison d'être ? | prédictions existantes |
 | **9.3** | Nos écarts sont-ils plus grands que l'**incertitude due au jeu de test** (bootstrap) ? | prédictions existantes |
 | **9.4** | Q2 tient-il avec **d'autres backbones**, et sur un corpus **extrêmement déséquilibré** (DailyDialog, 492:1) ? | 96 runs |
+| **9.5** | Peut-on **réparer la perte** là où elle s'effondre (DailyDialog) ? Quelle composante est en cause ? | 24 runs |
+| **9.6** | À **capacité égale**, les prototypes rattrapent-ils les multi-têtes ? | 30 runs |
+| **9.7** | Les écarts démographiques (Q3) tiennent-ils sur **plusieurs backbones**, et face à un bootstrap **par locuteur** ? | prédictions existantes |
 """)
 
 md("### 9.1 Prototypes réellement ancrés")
@@ -518,6 +522,106 @@ md(r"""
 - **Découverte : la perte d'UniMER s'effondre complètement sur DailyDialog.** Avec elle, le modèle prédit *fear* (0,2 % du test) pour **96 %** des énoncés et ne prédit plus jamais *neutral* (82 % du test). L'exactitude tombe à **1,5 %**, contre 84 % avec l'entropie croisée, et le macro-F1 est divisé par plus de deux (≈ 15 contre ≈ 36). La pondération par nombre effectif donne à *fear* un poids bien supérieur à celui de *neutral* : plus le déséquilibre est fort, plus la perte censée le corriger devient nuisible. C'est l'inverse des affirmations A2 et A3.
 """)
 
+
+md(r"""
+### 9.5 Réparer la perte sur DailyDialog
+
+La perte d'UniMER combine trois éléments : des poids de classe par *nombre effectif* (β = 0,9999), un lissage des étiquettes et un terme KL vers la loi uniforme. On teste, sur DailyDialog et avec la tête multi-têtes, ce qui se passe quand on **adoucit les poids** (β = 0,999 ou 0,99), quand on garde **les poids seuls** (CE pondérée, sans lissage ni KL), et avec le ***logit adjustment*** (Menon et al., 2021), qui corrige le déséquilibre au niveau des logits plutôt que des poids.
+""")
+code(r"""
+dfv = ts.load(variants=True); dfv = dfv[dfv.n == "full"]   # variantes de β / de taille de MLP, hors runs à effectif réduit
+dd = dfv[(dfv.dataset == "dailydialog") & (dfv["pool"] == "multihead") & (dfv.group == "all")].copy()
+if len(dd):
+    dd["perte"] = dd.apply(lambda r: {"unimer": "UniMER (β = 0,9999, article)", "ce": "entropie croisée", "wce": "CE pondérée seule (β = 0,9999)",
+                                     "la": "logit adjustment"}[r["loss"]] if not r["variant"]
+                           else f"UniMER, β = {r['variant'][2:].replace('.', ',')}", axis=1)
+    dd["pred_neutral"] = dd["p"].apply(lambda p: (p == 0).mean()); dd["pred_fear"] = dd["p"].apply(lambda p: (p == 6).mean())
+    order = ["entropie croisée", "UniMER (β = 0,9999, article)", "CE pondérée seule (β = 0,9999)", "UniMER, β = 0,999", "UniMER, β = 0,99", "logit adjustment"]
+    t = (dd.groupby("perte")[["mf1", "acc", "pred_neutral", "pred_fear"]].mean() * 100).reindex([o for o in order if o in set(dd.perte)])
+    t.columns = ["macro-F1", "exactitude", "% prédit neutral", "% prédit fear"]
+    display(Markdown("**DailyDialog, multi-têtes, 2 backbones × 3 graines** (vraie part de *neutral* : 81,7 % ; de *fear* : 0,2 %)")); display(t.round(1))
+    fig, ax = plt.subplots(figsize=(7.5, 3))
+    ax.barh(t.index[::-1], t["macro-F1"][::-1], color=["#2a78d6" if "UniMER (β = 0,9999" in i else "#8a8a85" for i in t.index[::-1]])
+    for y_, (v, acc) in enumerate(zip(t["macro-F1"][::-1], t["exactitude"][::-1])):
+        ax.text(v + .4, y_, f"mF1 {v:.1f} · exactitude {acc:.0f} %", va="center", fontsize=8)
+    ax.set_xlabel("macro-F1 test (%)"); ax.set_xlim(0, t["macro-F1"].max() * 1.6); ax.grid(axis="y", visible=False)
+    ax.set_title("9.5 — DailyDialog : quelle perte face à un déséquilibre de 492:1 ?"); plt.tight_layout(); plt.show()
+""")
+md(r"""
+**Lecture.**
+- **Les poids de classe ne sont pas le problème.** Avec *exactement les mêmes poids* (β = 0,9999) mais sans lissage ni terme KL, la CE pondérée obtient le **meilleur macro-F1** du tableau (≈ 40), avec une exactitude de ≈ 80 %.
+- **L'effondrement vient de la combinaison des poids extrêmes avec le lissage des étiquettes et le terme KL vers la loi uniforme.** Ces deux termes poussent déjà les probabilités vers les classes peu fréquentes, et les poids amplifient l'effet jusqu'à ce que le modèle prédise presque toujours la classe la plus rare (*fear*).
+- **Adoucir les poids répare aussi** (β = 0,99 : macro-F1 ≈ 38, exactitude ≈ 84 %), mais c'est un contournement. Le *logit adjustment* est robuste sans réglage.
+- **Recommandation pratique** : sur des données très déséquilibrées, utiliser une CE pondérée simple ou le *logit adjustment*, et ne pas cumuler pondération, lissage et régularisation vers l'uniforme.
+""")
+
+md(r"""
+### 9.6 Prototypes et multi-têtes à capacité égale
+
+Les prototypes ont environ 3 fois plus de paramètres que les multi-têtes (leur MLP reçoit 7 vecteurs concaténés). Pour écarter l'explication « c'est une question de taille », on donne aux multi-têtes un MLP caché de 1 024 au lieu de 256 : leur nombre de paramètres devient **identique à celui des prototypes** (à moins de 0,1 % près, pour les 5 backbones).
+""")
+code(r"""
+cap = dfv[(dfv.dataset == "meld") & (dfv.group == "all") & dfv.loss.isin(["unimer", "ce"]) & dfv["pool"].isin(["multihead", "prototype"])].copy()
+cap = cap[cap["variant"].isin(["", "_h1024"])]
+cap["tête"] = cap["pool"].map({"multihead": "multi-têtes", "prototype": "prototypes"}) + cap["variant"].map({"": "", "_h1024": " (MLP 1024)"})
+if (cap["variant"] == "_h1024").any():
+    t = cap.groupby(["model", "loss", "tête"]).agg(mF1=("mf1", "mean"), params=("params", "first")).unstack("tête")
+    t = t.loc[sorted(t.index, key=lambda k: (SIZE.get(k[0], 9), k[1]))]
+    display(Markdown("**macro-F1 (%) sur MELD et nombre de paramètres de la tête :**"))
+    display(pd.concat([(t["mF1"] * 100).round(1), (t["params"] / 1e6).round(2).add_prefix("M params · ")], axis=1))
+    cap["pool2"] = cap["pool"] + cap["variant"]
+    P = ts.paired(cap.assign(pool=cap["pool2"]), "prototype", "multihead_h1024")
+    k = int((P.delta > 0).sum())
+    print(f"Prototypes > multi-têtes de même capacité : {k}/{len(P)} cellules ; écart moyen {P.delta.mean():+.2f} pp")
+    P2 = ts.paired(cap.assign(pool=cap["pool2"]), "multihead_h1024", "multihead")
+    print(f"Multi-têtes MLP 1024 − MLP 256 : écart moyen {P2.delta.mean():+.2f} pp ({int((P2.delta > 0).sum())}/{len(P2)} cellules en faveur du gros MLP)")
+""")
+md(r"""
+**Lecture.**
+- **À capacité égale, les prototypes ne rattrapent pas les multi-têtes** : ils ne gagnent que dans 3 cellules sur 10 (≈ −0,9 point, non significatif). L'écart se réduit par rapport aux multi-têtes standard (≈ −1,6 point), mais ne change pas de signe.
+- **Agrandir le MLP n'aide pas non plus les multi-têtes** (≈ −0,7 point). Sur ≈ 10 000 exemples d'entraînement, la capacité supplémentaire est inutile et surajuste légèrement : c'est l'explication avancée au §5, maintenant vérifiée directement.
+- **Conclusion** : l'absence de gain des prototypes n'est pas une question de taille. Leur structure (têtes concaténées, non ancrées) n'apporte rien, et l'excès de paramètres explique environ la moitié de leur léger déficit.
+""")
+
+md(r"""
+### 9.7 Q3 sur plusieurs backbones, et le problème des locuteurs
+
+Au §7, l'écart de genre sur MELD n'était mesuré que pour Gemma-1B. Les runs des autres backbones permettent de le mesurer pour tous. Mais il faut aussi se demander **sur combien de personnes** porte la comparaison : un bootstrap qui rééchantillonne les *répliques* les traite comme indépendantes, alors que les répliques d'un même locuteur se ressemblent. Le bootstrap correct rééchantillonne les **locuteurs**.
+""")
+code(r"""
+_meta = ts.group_meta("gemma-3-1b-it", "meld")
+_spk = _meta.groupby("speaker_gender")["speaker_id"].value_counts(normalize=True).groupby(level=0).apply(lambda x: x.iloc[:3].sum())
+print("MELD, part des répliques de test prononcées par les 3 locuteurs les plus fréquents de chaque genre :",
+      {k: f"{100*v:.0f} %" for k, v in _spk.items()})
+Q = []
+for ds, attr, a, b in [("meld", "speaker_gender", "female", "male"), ("m3ed", "speaker_gender", "female", "male"),
+                       ("m3ed", "speaker_age", "child", "young")]:
+    for cl in (False, True):
+        Q.append(ts.group_gap_bootstrap(df, ds, attr, a, b, B=1000, cluster=cl))
+Q = pd.concat(Q, ignore_index=True)
+Q["significatif"] = np.where((Q.ci_lo > 0) | (Q.ci_hi < 0), "oui", "non")
+fig, axs = plt.subplots(1, 3, figsize=(13, 3.2), sharey=False)
+for ax, ((ds, attr), g) in zip(axs, Q.groupby(["dataset", "attr"], sort=False)):
+    g = g.sort_values("model", key=lambda s: s.map(SIZE))
+    models = list(dict.fromkeys(g.model)); y = np.arange(len(models))
+    for j, (cl, col) in enumerate([("répliques", "#b5b4ae"), ("locuteurs", "#2a78d6")]):
+        e = g[g.bootstrap == cl].set_index("model").reindex(models)
+        ax.errorbar(e.delta, y + (j - .5) * .25, xerr=[e.delta - e.ci_lo, e.ci_hi - e.delta], fmt="o", ms=4, capsize=2, color=col,
+                    label=f"bootstrap par {cl}")
+    ax.axvline(0, color="#3d3d3a", lw=.8); ax.set_yticks(y, [SHORTM.get(m, m) for m in models])
+    ax.set_title(f"{ds.upper()} · {g['écart'].iloc[0]}"); ax.set_xlabel("Δ macro-F1 (pp), IC 95 %")
+axs[0].legend(fontsize=7, loc="lower right"); plt.tight_layout(); plt.show()
+display(Q.round(1))
+""")
+md(r"""
+**Lecture.**
+- **L'écart de genre sur MELD est le même pour les 5 backbones** : les répliques de femmes obtiennent environ 3 à 4 points de macro-F1 de plus que celles d'hommes. Avec un bootstrap sur les répliques, l'intervalle exclut 0 pour tous les backbones.
+- **Mais ce n'est pas un effet de genre démontré.** 85 à 88 % des répliques de test de chaque genre viennent de trois personnages principaux de *Friends* (Rachel, Monica, Phoebe contre Ross, Chandler, Joey). Dès que l'on rééchantillonne les **locuteurs**, les intervalles s'élargissent et incluent 0 pour presque tous les backbones. On compare en fait trois personnages à trois autres : genre et personnage sont confondus.
+- **M3ED** (plus de 50 locuteurs par genre, mieux répartis) : pas d'écart de genre, quel que soit le backbone.
+- **Enfants (M3ED)** : scores plus bas pour les trois backbones, mais seulement 7 locuteurs enfants, dont quelques-uns produisent presque toutes les répliques. Le signal est cohérent, mais on ne peut pas le généraliser aux enfants en général.
+- **Leçon de méthode** : pour des questions d'équité, l'unité statistique est le **locuteur**, pas la réplique. Un corpus tiré d'une seule série télévisée ne permet pas de conclure sur le genre.
+""")
+
 md(r"""
 ## 8. Conclusions provisoires et suite
 
@@ -526,10 +630,10 @@ md(r"""
 2. **Ce n'est pas propre à Gemma (Q1)** : mêmes conclusions pour Qwen et XLM-R. La taille du backbone aide un peu ; le pooling, non.
 3. **La perte anti-déséquilibre de l'article sur-corrige** : mF1 inchangé, mais −10 à −12 points d'exactitude sur MELD, et le modèle prédit trop les classes rares ; sur DailyDialog, l'exactitude s'effondre à 1,5 % (§9.4). Un *logit adjustment* fait aussi bien sans ce coût.
 4. **Changer de jeu de données (Q2)** fait varier les scores de 15 à 41 de mF1, surtout selon la langue, mais ne fait apparaître aucun gain des prototypes, même sur les jeux très déséquilibrés.
-5. **Questions complémentaires (§9)** : des prototypes *réellement* ancrés à leur classe réparent le déficit d'UniMER, mais ne dépassent pas l'attention multi-têtes ; les prototypes d'UniMER font moins bien sur les classes rares ; et sur un corpus très déséquilibré (DailyDialog), la perte de l'article s'effondre (96 % de prédictions *fear*).
-6. **Groupes démographiques (Q3)** : léger désavantage pour les énoncés d'hommes dans MELD (non significatif à cette taille), rien sur le genre dans M3ED, et des groupes d'âge trop petits pour conclure. Entraîner sur un seul groupe ne crée pas d'avantage pour ce groupe.
+5. **Questions complémentaires (§9)** : des prototypes *réellement* ancrés à leur classe réparent le déficit d'UniMER, mais ne dépassent pas l'attention multi-têtes ; les prototypes d'UniMER font moins bien sur les classes rares ; sur un corpus très déséquilibré (DailyDialog), la perte de l'article s'effondre (96 % de prédictions *fear*), à cause du cumul des poids avec le lissage et le terme KL, et non des poids eux-mêmes ; enfin, à capacité égale, les prototypes ne rattrapent toujours pas les multi-têtes.
+6. **Groupes démographiques (Q3, §7 et §9.7)** : léger désavantage pour les énoncés d'hommes dans MELD, identique pour les 5 backbones, mais confondu avec les quelques personnages principaux (non significatif avec un bootstrap par locuteur) ; rien sur le genre dans M3ED, et des groupes d'âge trop petits pour conclure. Entraîner sur un seul groupe ne crée pas d'avantage pour ce groupe.
 
-**Limites** : backbones gelés et petits (≤ 1,5B, contre 12B dans l'article), texte seul, 3 graines pour la plupart des cellules. Q3 repose sur un seul backbone (Gemma-3-1B).
+**Limites** : backbones gelés et petits (≤ 1,5B, contre 12B dans l'article), texte seul, 3 graines pour la plupart des cellules. L'entraînement par groupe (Q3) n'a été fait que sur Gemma-3-1B.
 
 **Suite**
 - Confirmer avec LoRA et de plus gros backbones (Gemma-3-4B/12B) sur GPU : le notebook `colab/UniMER_colab.ipynb` est prêt.

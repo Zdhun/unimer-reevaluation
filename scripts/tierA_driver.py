@@ -98,6 +98,19 @@ def jobs_extra():
     return J
 
 
+def jobs_extra2():
+    """7 = correctifs de la perte sur DailyDialog (β plus faibles, CE pondérée seule, logit adjustment) ;
+    8 = contrôle à capacité égale (multi-têtes avec MLP caché 1024 ≈ paramètres des prototypes), MELD."""
+    S3, J = SEEDS[:3], []
+    for m in ["gemma-3-270m-it", "Qwen2.5-0.5B-Instruct"]:
+        for extra in ["--loss unimer --beta 0.99", "--loss unimer --beta 0.999", "--loss wce", "--loss la"]:
+            J += [(7, m, "dailydialog", f"--pooling multihead {extra} --seed {s}") for s in S3]
+    for m in ["gemma-3-270m-it", "gemma-3-1b-it", "Qwen2.5-0.5B-Instruct", "Qwen2.5-1.5B-Instruct", "xlm-roberta-large"]:
+        for l in ["unimer", "ce"]:
+            J += [(8, m, "meld", f"--pooling multihead --mlp-hidden 1024 --loss {l} --seed {s}") for s in S3]
+    return J
+
+
 def ready(m, d):
     return all((CACHE / m / d / s / "done").exists() for s in ["train", "dev", "test"])
 
@@ -115,13 +128,14 @@ def main():
     ap.add_argument("--no-wait", action="store_true", help="ne pas attendre une extraction en cours")
     ap.add_argument("--fast", action="store_true", help="grille resserrée (~3 h)")
     ap.add_argument("--extra", action="store_true", help="questions complémentaires (ancrage, Q2 élargi, DailyDialog)")
+    ap.add_argument("--extra2", action="store_true", help="correctifs de la perte (DailyDialog) et capacité égale")
     o = ap.parse_args()
     keep_m = set(o.models.split(",")) if o.models else None
     keep_p = {float(x) for x in o.phases.split(",")} if o.phases else None
     extra = ["--out", o.out] if o.out else []
     while True:
         todo = []
-        for ph, m, d, args in (jobs_extra() if o.extra else jobs_fast() if o.fast else jobs()):
+        for ph, m, d, args in (jobs_extra2() if o.extra2 else jobs_extra() if o.extra else jobs_fast() if o.fast else jobs()):
             if (keep_m and m not in keep_m) or (keep_p and ph not in keep_p):
                 continue
             a = parser().parse_args(["--model", m, "--dataset", d] + args.split() + extra)

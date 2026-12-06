@@ -6,8 +6,12 @@ akace,gemma-3-1b-it,prototype,unimer − ce,-1.0432889300446633,1,3
 akace,gemma-3-270m-it,multihead,unimer − ce,-2.097351606456047,1,3
 akace,gemma-3-270m-it,prototype,unimer − ce,-5.297566386040472,0,3
 dailydialog,Qwen2.5-0.5B-Instruct,multihead,unimer − ce,-19.967439841464333,0,3
+dailydialog,Qwen2.5-0.5B-Instruct,multihead,unimer − la,-22.56944106661706,0,3
+dailydialog,Qwen2.5-0.5B-Instruct,multihead,unimer − wce,-24.243981797557094,0,3
 dailydialog,Qwen2.5-0.5B-Instruct,prototype,unimer − ce,-20.523548686775037,0,3
 dailydialog,gemma-3-270m-it,multihead,unimer − ce,-20.998189712611815,0,3
+dailydialog,gemma-3-270m-it,multihead,unimer − la,-20.37800830615757,0,3
+dailydialog,gemma-3-270m-it,multihead,unimer − wce,-22.541411530802506,0,3
 dailydialog,gemma-3-270m-it,prototype,unimer − ce,-20.77324070748481,0,3
 emorynlp,Qwen2.5-0.5B-Instruct,multihead,unimer − ce,0.20592855689832712,1,3
 emorynlp,Qwen2.5-0.5B-Instruct,prototype,unimer − ce,1.5672648768125297,2,3

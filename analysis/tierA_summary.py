@@ -20,20 +20,21 @@ from unimer_repro.train_heads import meld_gender  # noqa: E402
 RES = ROOT / "results" / "tierA"
 CACHE = ROOT / "cache" / "features"
 PUBLIC = ROOT / "results" / "public"   # fichiers légers versionnés (cf. analysis/export_public.py)
-PAT = re.compile(r"(?P<pool>[a-z]+)_(?P<loss>[a-z]+)(?:_(?P<group>speaker_[a-z]+-[a-z]+))?(?:_n(?P<n>\d+)-(?P<ss>\d))?_s(?P<seed>\d+)$")
+PAT = re.compile(r"(?P<pool>[a-z]+)_(?P<loss>[a-z]+)(?:_(?P<group>speaker_[a-z]+-[a-z]+))?(?:_n(?P<n>\d+)-(?P<ss>\d))?(?P<variant>(?:_b[0-9.]+)?(?:_h\d+)?)_s(?P<seed>\d+)$")
 
 
 def mf1(y, p, labels):
     return f1_score(y, p, labels=labels, average="macro", zero_division=0)
 
 
-def load(public=True):
+def load(public=True, variants=False):
     """Charge tous les runs. Si `public`, complète avec les scores agrégés de results/public/akace_runs.csv
-    quand les prédictions AkaCE (non redistribuables) sont absentes."""
+    quand les prédictions AkaCE (non redistribuables) sont absentes. Les variantes (β ou taille de MLP modifiés,
+    suffixes _b… / _h…) sont exclues sauf si `variants` : elles ne doivent pas se mêler à la grille principale."""
     rows = []
     for f in RES.glob("*/*/*.json"):
         m = PAT.match(f.stem)
-        if not m:
+        if not m or (m["variant"] and not variants):
             continue
         r = json.loads(f.read_text())
         present = [LABELS.index(c) for c in r["labels_present"]]
@@ -184,6 +185,33 @@ def bootstrap_delta(df, a, b, B=2000, keys=("model", "dataset", "loss"), seed=0)
         lo, hi = np.percentile(boots, [2.5, 97.5])
         out.append({**dict(zip(keys, k)), "delta": 100 * point, "ci_lo": 100 * lo, "ci_hi": 100 * hi,
                     "n_seeds": len(s), "n_test": n, "p_boot": float(2 * min((boots > 0).mean(), (boots < 0).mean()))})
+    return pd.DataFrame(out)
+
+
+def group_gap_bootstrap(df, dataset, attr, a, b, B=1000, cluster=True, seed=0):
+    """Écart de mF1 (groupe a − groupe b) par backbone, moyenné sur les runs (pertes unimer et ce), avec IC 95 %.
+    cluster=True : on rééchantillonne des *locuteurs* (et toutes leurs répliques), car les répliques d'un même
+    locuteur ne sont pas indépendantes ; cluster=False : on rééchantillonne des répliques."""
+    rng = np.random.default_rng(seed)
+    full = df[(df["group"] == "all") & (df["n"] == "full") & df["loss"].isin(["unimer", "ce"])
+              & (df["dataset"] == dataset) & df["p"].notna()]
+    if not len(full):
+        return pd.DataFrame()
+    meta = group_meta(full["model"].iloc[0], dataset).reset_index(drop=True)
+    spk = meta["speaker_id"] if "speaker_id" in meta else pd.Series(pd.factorize(meta["speaker"])[0])
+    units = {v: [np.where((spk == s).values)[0] for s in sorted(spk[meta[attr] == v].unique())] if cluster
+             else [np.array([i]) for i in np.where(meta[attr] == v)[0]] for v in (a, b)}
+    out = []
+    for m, g in full.groupby("model"):
+        Y = g["y"].iloc[0]; lab = np.array(g["present"].iloc[0]); P = np.stack(g["p"].values)
+        gap = lambda ia, ib: np.mean([fast_mf1(Y[ia], p[ia], lab) - fast_mf1(Y[ib], p[ib], lab) for p in P])
+        ia, ib = (np.concatenate(units[v]) for v in (a, b))
+        bs = [gap(np.concatenate([units[a][k] for k in rng.integers(0, len(units[a]), len(units[a]))]),
+                  np.concatenate([units[b][k] for k in rng.integers(0, len(units[b]), len(units[b]))])) for _ in range(B)]
+        lo, hi = np.percentile(bs, [2.5, 97.5])
+        out.append({"dataset": dataset, "attr": attr, "écart": f"{a} − {b}", "model": m, "runs": len(P),
+                    "n_locuteurs": f"{len(set(spk[ia]))} / {len(set(spk[ib]))}", "delta": 100 * gap(ia, ib),
+                    "ci_lo": 100 * lo, "ci_hi": 100 * hi, "bootstrap": "locuteurs" if cluster else "répliques"})
     return pd.DataFrame(out)
 
 

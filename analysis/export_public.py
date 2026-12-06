@@ -27,7 +27,8 @@ for ds in ["meld", "m3ed"]:
     if src is None:
         print("cache absent pour", ds); continue
     meta = ts.group_meta(src.parent.parent.parent.name, ds)
-    meta[["speaker_gender", "speaker_age"]].to_csv(OUT / f"test_groups_{ds}.csv", index=False)
+    meta["speaker_id"] = pd.factorize(meta["speaker"])[0]   # identifiant anonyme (bootstrap par locuteur)
+    meta[["speaker_gender", "speaker_age", "speaker_id"]].to_csv(OUT / f"test_groups_{ds}.csv", index=False)
     print("écrit", OUT / f"test_groups_{ds}.csv", len(meta))
 
 # 2) AkaCE : scores seulement

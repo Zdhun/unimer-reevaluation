@@ -1,6 +1,6 @@
 # Niveau A (backbone gelé) — synthèse automatique
 
-329 runs. mF1 = macro-F1 sur les classes présentes dans le jeu (EmoryNLP : 5 classes), en %, moyenne ± écart-type sur les graines.
+341 runs. mF1 = macro-F1 sur les classes présentes dans le jeu (EmoryNLP : 5 classes), en %, moyenne ± écart-type sur les graines.
 
 
 ## akace
@@ -19,9 +19,13 @@
 |                                     | multihead   | prototype   |
 |:------------------------------------|:------------|:------------|
 | ('Qwen2.5-0.5B-Instruct', 'ce')     | 36.1 ± 0.7  | 33.7 ± 1.9  |
+| ('Qwen2.5-0.5B-Instruct', 'la')     | 38.7 ± 0.2  | nan         |
 | ('Qwen2.5-0.5B-Instruct', 'unimer') | 16.1 ± 0.3  | 13.1 ± 2.9  |
+| ('Qwen2.5-0.5B-Instruct', 'wce')    | 40.3 ± 2.0  | nan         |
 | ('gemma-3-270m-it', 'ce')           | 37.9 ± 1.4  | 35.0 ± 1.0  |
+| ('gemma-3-270m-it', 'la')           | 37.3 ± 0.1  | nan         |
 | ('gemma-3-270m-it', 'unimer')       | 16.9 ± 0.7  | 14.2 ± 1.7  |
+| ('gemma-3-270m-it', 'wce')          | 39.4 ± 0.8  | nan         |
 
 ## emorynlp
 
@@ -135,8 +139,12 @@
 | akace       | gemma-3-270m-it       | multihead | unimer − ce  |   -2.1  |             1 |   3 |
 | akace       | gemma-3-270m-it       | prototype | unimer − ce  |   -5.3  |             0 |   3 |
 | dailydialog | Qwen2.5-0.5B-Instruct | multihead | unimer − ce  |  -19.97 |             0 |   3 |
+| dailydialog | Qwen2.5-0.5B-Instruct | multihead | unimer − la  |  -22.57 |             0 |   3 |
+| dailydialog | Qwen2.5-0.5B-Instruct | multihead | unimer − wce |  -24.24 |             0 |   3 |
 | dailydialog | Qwen2.5-0.5B-Instruct | prototype | unimer − ce  |  -20.52 |             0 |   3 |
 | dailydialog | gemma-3-270m-it       | multihead | unimer − ce  |  -21    |             0 |   3 |
+| dailydialog | gemma-3-270m-it       | multihead | unimer − la  |  -20.38 |             0 |   3 |
+| dailydialog | gemma-3-270m-it       | multihead | unimer − wce |  -22.54 |             0 |   3 |
 | dailydialog | gemma-3-270m-it       | prototype | unimer − ce  |  -20.77 |             0 |   3 |
 | emorynlp    | Qwen2.5-0.5B-Instruct | multihead | unimer − ce  |    0.21 |             1 |   3 |
 | emorynlp    | Qwen2.5-0.5B-Instruct | prototype | unimer − ce  |    1.57 |             2 |   3 |
