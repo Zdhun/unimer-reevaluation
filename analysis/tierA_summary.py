@@ -139,6 +139,54 @@ def q3_matrix(df):
     return pd.DataFrame(out)
 
 
+# ------------------------------------------------------------------ analyses complémentaires (sans entraînement)
+def fast_mf1(y, p, labels, K=7):
+    """macro-F1 vectorisé (matrice de confusion par bincount), identique à sklearn sur `labels`."""
+    cm = np.bincount(K * y + p, minlength=K * K).reshape(K, K)
+    tp = np.diag(cm)[labels]; fp = cm.sum(0)[labels] - tp; fn = cm.sum(1)[labels] - tp
+    den = 2 * tp + fp + fn
+    return np.where(den > 0, 2 * tp / np.maximum(den, 1), 0.0).mean()
+
+
+def class_f1(df, classes=("fear", "disgust")):
+    """F1 par classe (rares par défaut) pour chaque run disposant de ses prédictions."""
+    out = []
+    for _, r in df[df["p"].notna()].iterrows():
+        for c in classes:
+            k = LABELS.index(c)
+            if k not in r["present"]:
+                continue
+            out.append({"model": r["model"], "dataset": r["dataset"], "pool": r["pool"], "loss": r["loss"],
+                        "seed": r["seed"], "classe": c, "f1": f1_score(r["y"] == k, r["p"] == k, zero_division=0),
+                        "pred_share": float((r["p"] == k).mean()), "true_share": float((r["y"] == k).mean())})
+    return pd.DataFrame(out)
+
+
+def bootstrap_delta(df, a, b, B=2000, keys=("model", "dataset", "loss"), seed=0):
+    """IC 95 % de Δ mF1 (a − b, moyenné sur les graines communes) par bootstrap des énoncés de test.
+    Les mêmes rééchantillonnages sont appliqués à a et b : on mesure l'incertitude due au jeu de test seul."""
+    rng = np.random.default_rng(seed)
+    out = []
+    d = df[df["p"].notna()]
+    for k, g in d.groupby(list(keys)):
+        A = g[g["pool"] == a].set_index("seed"); Bb = g[g["pool"] == b].set_index("seed")
+        s = A.index.intersection(Bb.index)
+        if len(s) < 3:
+            continue
+        y = A.loc[s[0], "y"]; lab = np.array(A.loc[s[0], "present"]); n = len(y)
+        PA = np.stack([A.loc[i, "p"] for i in s]); PB = np.stack([Bb.loc[i, "p"] for i in s])
+        point = np.mean([fast_mf1(y, PA[j], lab) - fast_mf1(y, PB[j], lab) for j in range(len(s))])
+        boots = np.empty(B)
+        for t in range(B):
+            idx = rng.integers(0, n, n)
+            yy = y[idx]
+            boots[t] = np.mean([fast_mf1(yy, PA[j][idx], lab) - fast_mf1(yy, PB[j][idx], lab) for j in range(len(s))])
+        lo, hi = np.percentile(boots, [2.5, 97.5])
+        out.append({**dict(zip(keys, k)), "delta": 100 * point, "ci_lo": 100 * lo, "ci_hi": 100 * hi,
+                    "n_seeds": len(s), "n_test": n, "p_boot": float(2 * min((boots > 0).mean(), (boots < 0).mean()))})
+    return pd.DataFrame(out)
+
+
 def main():
     df = load()
     df = pd.concat([df, rare_share(df)], axis=1)

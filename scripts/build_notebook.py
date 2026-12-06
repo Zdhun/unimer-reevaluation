@@ -59,13 +59,15 @@ md(r"""
 
 | Affirmation de l'article ou question du projet | Ce que nous avons fait | Verdict | § |
 |---|---|---|---|
-| **A1** — Les prototypes améliorent le pooling (+1,4 pp sur MELD) | Moyenne des 5 graines publiées ; LoRA sur 5 graines ; 16 configurations à backbone gelé | **Non établi.** Gain nul sur la moyenne publiée ; prototypes < multi-têtes dans 15 cas sur 16 ; une seule tête suffit | 2, 4, 5 |
-| **A2** — Le gain croît avec le déséquilibre | Recomptage de M3ED ; 4 jeux de 4,5:1 à 25:1 | **Non.** M3ED est à 25:1 (et non 11:1) ; l'écart ne suit pas le ratio | 2, 6 |
-| **A3** — La perte protège les classes rares | Même tête, perte de l'article contre entropie croisée et *logit adjustment* | **Sur-correction.** Macro-F1 inchangé, exactitude en forte baisse ; effondrement avec LoRA | 4.1, 5.1 |
+| **A1** — Les prototypes améliorent le pooling (+1,4 pp sur MELD) | Moyenne des 5 graines publiées ; LoRA sur 5 graines ; 32 configurations à backbone gelé (5 backbones sur MELD, 3 sur les autres jeux) | **Non établi.** Gain nul sur la moyenne publiée ; prototypes < multi-têtes dans 28 cas sur 32 ; une seule tête suffit | 2, 4, 5, 9.4 |
+| **A2** — Le gain croît avec le déséquilibre | Recomptage de M3ED ; 5 jeux de 4,5:1 à 492:1 (DailyDialog) | **Non.** M3ED est à 25:1 (et non 11:1) ; aucune corrélation (ρ ≈ 0) ; à 492:1, les prototypes font *moins* bien | 2, 6, 9.4 |
+| **A3** — La perte protège les classes rares | Même tête, perte de l'article contre entropie croisée et *logit adjustment* | **Sur-correction.** Macro-F1 inchangé, exactitude en forte baisse ; effondrement avec LoRA ; sur DailyDialog, 96 % des prédictions vont à *fear* (exactitude 1,5 %) | 4.1, 5.1, 9.4 |
 | F1 de *fear* 39,6 et *disgust* 48,1 sur MELD | LoRA, Gemma-3-270M, texte seul | **Non reproduit** (≈ 4), mais non concluant : modèle 44 fois plus petit, sans vidéo | 4 |
 | **Q1** — Autres backbones que Gemma | Gemma 270M / 1B, Qwen 0,5B / 1,5B, XLM-R-large | **Mêmes conclusions** pour les cinq ; la taille aide un peu (+2 à +4 pp) | 5 |
-| **Q2** — Autres jeux de données | EmoryNLP (en), M3ED (zh), AkaCE (akan) | **Aucun gain des prototypes** ; la langue domine (macro-F1 de 14 à 42) | 6 |
+| **Q2** — Autres jeux de données | EmoryNLP (en), M3ED (zh), AkaCE (akan), DailyDialog (en, 492:1) ; 3 backbones | **Aucun gain des prototypes** (3 cellules sur 22) ; la langue domine (macro-F1 de 14 à 42) | 6, 9.4 |
 | **Q3** — Groupes démographiques | Genre (MELD, M3ED), âge (M3ED) ; entraînement par groupe | **Écarts faibles**, venant des données, indépendants du pooling | 7 |
+| **Q4** — Des prototypes *réellement* ancrés à leur classe font-ils mieux ? | Variante où la tête *k* produit seule le logit *k* ; 5 backbones | **Ils réparent UniMER** (10 cas sur 10, ≈ 4 fois moins de paramètres), **mais égalent seulement l'attention multi-têtes** | 9.1 |
+| **Q5** — Les prototypes aident-ils les classes rares ? | F1 de *fear* et *disgust* ; bootstrap du test | **Non** : ils font *moins* bien que les multi-têtes sur ces classes ; aucun IC en leur faveur | 9.2, 9.3 |
 
 Les chiffres clés ci-dessous sont **recalculés à chaque exécution** à partir de `results/`.
 """)
@@ -75,18 +77,19 @@ ts, df, full = mf.tier_a()                       # tous les runs à backbone gel
 _pm = ts.paired(full, "prototype", "multihead"); _pm = _pm[_pm.loss.isin(["unimer", "ce"])]
 _am = pd.concat([ts.paired(full, "multihead", "mean"), ts.paired(full, "prototype", "mean")])
 _k = int((_pm.delta > 0).sum())
-_g = full[(full.dataset == "meld") & full.loss.isin(["unimer", "ce"])]
+_g = full[(full.dataset == "meld") & full.loss.isin(["unimer", "ce"]) & full["pool"].isin(["mean", "multihead", "prototype"])]
 _m = _g.groupby(["model", "loss"]).acc.mean().unstack() * 100
 _mm = _g.groupby(["model", "loss"]).mf1.mean().unstack() * 100
 _dacc, _dmf1 = _m["unimer"] - _m["ce"], _mm["unimer"] - _mm["ce"]
 _lora = sum(1 for _ in (ROOT / "results/meld_full").glob("ep1*_meld_*.json"))
 _n_cpu = sum(1 for _ in (ROOT / "results/cpu_repro").glob("*/*_s*.json"))
 fr = lambda x, f: format(x, f).replace(".", ",").replace("-", "−")   # format français
+_pv = lambda p: "p < 0,0001" if p < 1e-4 else "p = " + fr(p, ".4f")
 kpi = "\n".join([
     "| Indicateur | Valeur |", "|---|---|",
     f"| Runs analysés | **{len(df)}** têtes à backbone gelé · **{_lora}** runs LoRA sur MELD complet · **{_n_cpu}** runs sur le sous-ensemble CPU |",
     f"| Couverture | **{full.model.nunique()}** backbones · **{full.dataset.nunique()}** jeux de données · **{full['pool'].nunique()}** poolings · **{full['loss'].nunique()}** pertes |",
-    f"| Prototypes > multi-têtes | **{_k} / {len(_pm)}** configurations (écart moyen **{fr(_pm.delta.mean(), '+.1f')} pp**, test des signes p = {fr(binomtest(_k, len(_pm)).pvalue, '.4f')}) |",
+    f"| Prototypes > multi-têtes | **{_k} / {len(_pm)}** configurations (écart moyen **{fr(_pm.delta.mean(), '+.1f')} pp**, test des signes {_pv(binomtest(_k, len(_pm)).pvalue)}) |",
     f"| Gain de l'attention sur la moyenne des tokens | **{fr(_am.delta.min(), '+.0f')} à {fr(_am.delta.max(), '+.0f')} pp** de macro-F1 |",
     f"| Perte UniMER vs entropie croisée (MELD) | macro-F1 **{fr(_dmf1.min(), '+.1f')} à {fr(_dmf1.max(), '+.1f')} pp**, exactitude **{fr(_dacc.min(), '+.0f')} à {fr(_dacc.max(), '+.0f')} pp** |",
 ])
@@ -297,7 +300,7 @@ if len(g):
 """)
 code("mf.fig_loss(full)   # têtes multi-têtes et prototypes, MELD")
 md(r"""
-**Lecture.** La perte de l'article ne change presque pas le macro-F1 (±1 point selon le backbone), mais elle **coûte 10 à 14 points d'exactitude** sur tous les backbones (moyenne sur les trois poolings). Elle fait tomber la part de prédictions *neutral* à 27–32 %, alors que 48 % des énoncés sont neutres (entropie croisée : 54–58 %). Le *logit adjustment* (`la`, Gemma-1B) fait aussi bien en mF1 sans perdre d'exactitude. La pondération par nombre effectif et le terme KL sur-corrigent donc le déséquilibre.
+**Lecture.** La perte de l'article ne change presque pas le macro-F1 (±1 point selon le backbone), mais elle **coûte 10 à 12 points d'exactitude** sur tous les backbones (moyenne sur les poolings moyenne, multi-têtes et prototypes). Elle fait tomber la part de prédictions *neutral* à 27–32 %, alors que 48 % des énoncés sont neutres (entropie croisée : 54–58 %). Le *logit adjustment* (`la`, Gemma-1B) fait aussi bien en mF1 sans perdre d'exactitude. La pondération par nombre effectif et le terme KL sur-corrigent donc le déséquilibre.
 """)
 
 md(r"""
@@ -313,7 +316,7 @@ md(r"""
 
 Hypothèse : si les prototypes servent vraiment les classes rares, leur gain devrait **croître avec le déséquilibre**.
 
-*DailyDialog* : les features sont extraites, mais la grille n'a pas été lancée faute de temps ; ce jeu n'apparaît donc pas dans les résultats ci-dessous.
+*DailyDialog* et les backbones supplémentaires sont analysés au §9.4 ; ils apparaissent déjà dans les tableaux ci-dessous.
 """)
 code("mf.fig_q2(full)")
 code(r"""
@@ -333,7 +336,7 @@ if len(full):
         ax.legend(fontsize=8); plt.tight_layout(); plt.show()
 """)
 md(r"""
-**Réponse à Q2** (Gemma-1B gelé, 3 graines). Une remarque d'abord : M3ED est un corpus **chinois**, mais le pipeline UniMER lui-même a été conçu par une équipe américaine (Santa Clara), pas pour des données chinoises.
+**Réponse à Q2** (Gemma-1B gelé, 3 graines ; extension à trois backbones et à DailyDialog au §9.4). Une remarque d'abord : M3ED est un corpus **chinois**, mais le pipeline UniMER lui-même a été conçu par une équipe américaine (Santa Clara), pas pour des données chinoises.
 
 - **Aucun gain des prototypes, sur aucun jeu** : ils sont à égalité ou en dessous des multi-têtes sur MELD, M3ED (chinois), EmoryNLP (anglais, peu déséquilibré) et AkaCE (akan).
 - **Le gain ne suit pas le déséquilibre** : il n'est pas plus grand sur M3ED (25:1) ou AkaCE (22:1) que sur EmoryNLP (4,5:1).
@@ -377,17 +380,156 @@ md(r"""
 - **Le choix du pooling ne change pas ces écarts** : les prototypes ne réduisent ni n'augmentent l'écart entre groupes.
 """)
 
+
+md(r"""
+## 9. Questions complémentaires
+
+Quatre questions de plus, pour tester l'explication du §1 et la solidité statistique de nos conclusions :
+
+| | Question | Coût |
+|---|---|---|
+| **9.1** | Si l'on **ancre vraiment** chaque tête à sa classe (la tête *k* produit seule le logit *k*), l'idée des prototypes fonctionne-t-elle ? | 30 runs |
+| **9.2** | Les prototypes aident-ils au moins les **classes rares** (*fear*, *disgust*), leur raison d'être ? | prédictions existantes |
+| **9.3** | Nos écarts sont-ils plus grands que l'**incertitude due au jeu de test** (bootstrap) ? | prédictions existantes |
+| **9.4** | Q2 tient-il avec **d'autres backbones**, et sur un corpus **extrêmement déséquilibré** (DailyDialog, 492:1) ? | 96 runs |
+""")
+
+md("### 9.1 Prototypes réellement ancrés")
+code(r"""
+POOLN["anchored"] = "Prototypes ancrés"
+g = full[(full.dataset == "meld") & full.loss.isin(["unimer", "ce"]) & full["pool"].isin(["multihead", "prototype", "anchored"])]
+_A = [ts.paired(g, "anchored", "multihead").assign(comp="ancrés − multi-têtes"),
+      ts.paired(g, "anchored", "prototype").assign(comp="ancrés − prototypes")] if (g["pool"] == "anchored").any() else []
+if _A and len(_A[0]) > 1:
+    t = g.groupby(["model", "loss", "pool"]).mf1.agg(lambda x: f"{100*x.mean():.1f} ± {100*x.std():.1f}").unstack("pool")
+    display(t.loc[sorted(t.index, key=lambda k: (SIZE.get(k[0], 9), k[1]))][["multihead", "prototype", "anchored"]])
+    A = pd.concat(_A)
+    fig, ax = plt.subplots(figsize=(8, 3.2))
+    for j, (c, col) in enumerate([("ancrés − multi-têtes", POOLC["multihead"]), ("ancrés − prototypes", POOLC["prototype"])]):
+        e = A[A.comp == c].copy(); e["lab"] = e.model.map(SHORTM) + " · " + e.loss
+        e = e.sort_values(["model", "loss"], key=lambda s: s.map(SIZE) if s.name == "model" else s)
+        ax.errorbar(np.arange(len(e)) + (j - .5) * .25, e.delta, yerr=e.sd, fmt="o", ms=5, lw=.8, capsize=2, color=col, label=c)
+        ax.set_xticks(np.arange(len(e)), e.lab, rotation=35, ha="right")
+    ax.axhline(0, color="#3d3d3a", lw=.8); ax.set_ylabel("Δ macro-F1 (pp)"); ax.legend(fontsize=8)
+    ax.set_title("9.1 — Ancrer chaque tête à sa classe (MELD, 3 graines)"); plt.tight_layout(); plt.show()
+    _w = A.groupby("comp").agg(cellules=("delta", "size"), gagnées=("delta", lambda x: int((x > 0).sum())), écart_moyen=("delta", "mean"))
+    display(_w.round(2))
+else:
+    print("Runs « anchored » pas encore disponibles (3 graines nécessaires par cellule).")
+""")
+md(r"""
+**Lecture.**
+- **L'ancrage répare les prototypes.** Les prototypes ancrés battent ceux d'UniMER dans **toutes** les cellules (10 sur 10, environ +1,9 point en moyenne ; test des signes p ≈ 0,002), avec environ 4 fois moins de paramètres (≈ 0,5 M contre ≈ 2,4 M pour Gemma-270M).
+- **Mais ils ne font pas mieux qu'une attention multi-têtes standard** : ils gagnent dans 5 cellules sur 10, avec un écart moyen d'environ +0,3 point, bien plus petit que la variance entre graines.
+- **Ce que cela confirme.** Le léger déficit des prototypes d'UniMER vient bien de leur construction (têtes concaténées puis mélangées par un gros MLP, §1), et non de l'idée de dédier une tête à chaque classe. Une fois cette idée correctement implémentée, elle rejoint simplement le niveau de l'attention multi-têtes : **l'attention fait le travail, l'ancrage par classe n'ajoute rien de mesurable**.
+""")
+
+md("### 9.2 Les prototypes aident-ils les classes rares ?")
+code(r"""
+cf = ts.class_f1(full[full["pool"].isin(["mean", "multihead", "prototype", "anchored"]) & full.loss.isin(["unimer", "ce"])])
+m = cf[cf.dataset == "meld"]
+t = (m.groupby(["classe", "loss", "pool"]).f1.mean().unstack("pool") * 100).round(1)
+display(Markdown("**F1 (%) de *fear* et *disgust* sur MELD, moyenne sur backbones et graines :**")); display(t)
+fig, axs = plt.subplots(1, 2, figsize=(10, 3.2), sharey=True)
+pools = [p for p in ["mean", "multihead", "prototype", "anchored"] if p in m["pool"].unique()]
+for ax, c in zip(axs, ["fear", "disgust"]):
+    s = m[m.classe == c].groupby(["model", "pool"]).f1.mean().unstack("pool") * 100
+    s = s.loc[sorted(s.index, key=lambda k: SIZE.get(k, 9))]
+    x = np.arange(len(s)); w = .8 / len(pools)
+    for i, pl in enumerate(pools):
+        ax.bar(x + (i - len(pools) / 2 + .5) * w, s[pl], w * .9, color=POOLC[pl], label=POOLN[pl])
+    ax.set_xticks(x, [SHORTM.get(k, k) for k in s.index], rotation=30, ha="right"); ax.set_title(f"F1 de « {c} » (MELD, pertes unimer et ce)")
+axs[0].set_ylabel("F1 test (%)"); axs[0].legend(fontsize=8); plt.tight_layout(); plt.show()
+_r = []
+for c in ["fear", "disgust"]:
+    x = m[m.classe == c].pivot_table(index=["model", "loss", "seed"], columns="pool", values="f1").dropna(subset=["prototype", "multihead"])
+    d = (x["prototype"] - x["multihead"]) * 100
+    _r.append({"classe": c, "runs appariés": len(d), "Δ F1 prototypes − multi-têtes (pp)": round(d.mean(), 1),
+               "prototypes meilleurs": f"{int((d > 0).sum())}/{len(d)}"})
+display(pd.DataFrame(_r))
+""")
+md(r"""
+**Lecture.** Les prototypes d'UniMER font **moins bien** que les multi-têtes précisément sur les classes rares qu'ils sont censés servir (*fear* et *disgust*, voir le décompte des runs appariés ci-dessus). Les prototypes ancrés remontent au niveau des multi-têtes. La justification de la méthode (mieux représenter les classes rares) n'est donc pas observée.
+""")
+
+md(r"""
+### 9.3 Incertitude due au jeu de test (bootstrap)
+
+Les écarts-types du §5 ne mesurent que la variabilité **entre graines**. Le jeu de test est lui aussi un échantillon, et il est petit pour les classes rares (50 *fear* dans MELD). On rééchantillonne donc les énoncés de test 2 000 fois, avec les mêmes tirages pour les deux poolings, et on en déduit un intervalle de confiance à 95 % pour l'écart prototypes − multi-têtes (moyenné sur les graines).
+""")
+code(r"""
+BS = ts.bootstrap_delta(full[full.loss.isin(["unimer", "ce"])], "prototype", "multihead", B=2000)
+BS = BS.sort_values(["dataset", "model", "loss"], key=lambda s: s.map(SIZE) if s.name == "model" else s).reset_index(drop=True)
+fig, ax = plt.subplots(figsize=(6.5, 0.28 * len(BS) + 1))
+y = np.arange(len(BS))[::-1]
+sig = (BS.ci_hi < 0) | (BS.ci_lo > 0)
+ax.hlines(y, BS.ci_lo, BS.ci_hi, color=np.where(sig, POOLC["prototype"], "#b5b4ae"), lw=2)
+ax.plot(BS.delta, y, "o", color="#0b0b0b", ms=4)
+ax.axvline(0, color="#3d3d3a", lw=.8)
+ax.set_yticks(y, [f"{d} · {SHORTM.get(m, m)} · {l}" for d, m, l in zip(BS.dataset, BS.model, BS.loss)], fontsize=7)
+ax.set_xlabel("Δ macro-F1 prototypes − multi-têtes (pp), IC 95 % bootstrap"); ax.set_title("9.3 — Bleu : intervalle qui exclut 0")
+plt.tight_layout(); plt.show()
+print(f"{int(sig.sum())}/{len(BS)} intervalles excluent 0 ; dont en faveur des prototypes : {int((BS.ci_lo > 0).sum())}. "
+      f"Aucun intervalle ne permet de conclure à un gain des prototypes." if (BS.ci_lo > 0).sum() == 0 else "")
+display(BS.round(2))
+""")
+md(r"""
+**Lecture.** Pour une configuration prise isolément, l'écart est souvent compatible avec 0 : le test de MELD est trop petit pour trancher sur une seule cellule. Mais **aucun intervalle n'est en faveur des prototypes**, et ceux qui excluent 0 vont tous dans le sens des multi-têtes. C'est l'accumulation de cellules (test des signes du §0) qui rend la conclusion solide, et non une cellule particulière. (Sur un clone public, AkaCE n'apparaît pas ici : ses prédictions ne sont pas redistribuables.)
+""")
+
+md("### 9.4 Q2 élargi : trois backbones, et DailyDialog (492:1)")
+code(r"""
+q2 = full[(full.dataset != "meld") & full.loss.isin(["unimer", "ce"])]
+P = ts.paired(q2, "prototype", "multihead")
+if len(P):
+    P["imbalance"] = P.dataset.map(IMB)
+    display((q2[q2["pool"].isin(["multihead", "prototype"])].groupby(["dataset", "model", "loss", "pool"]).mf1.mean() * 100)
+            .unstack("pool").round(1))
+    fig, ax = plt.subplots(figsize=(7, 3.4))
+    for mdl, mk in zip(sorted(P.model.unique(), key=lambda k: SIZE.get(k, 9)), "osD^v"):
+        e = P[P.model == mdl]
+        ax.scatter(e.imbalance, e.delta, marker=mk, s=34, label=SHORTM.get(mdl, mdl), alpha=.85)
+    ax.set_xscale("log"); ax.axhline(0, color="#3d3d3a", lw=.8)
+    ax.set_xlabel("ratio de déséquilibre max/min (échelle log)"); ax.set_ylabel("Δ mF1 prototypes − multi-têtes (pp)")
+    ax.set_title("9.4 — Le gain des prototypes suit-il le déséquilibre ? (un point = jeu × backbone × perte)")
+    ax.legend(fontsize=8); plt.tight_layout(); plt.show()
+    from scipy.stats import spearmanr
+    rho = spearmanr(P.imbalance, P.delta)
+    print(f"{len(P)} cellules ; prototypes > multi-têtes dans {int((P.delta > 0).sum())} ; "
+          f"corrélation de Spearman entre déséquilibre et gain : ρ = {format(rho.statistic, '+.2f').replace('.', ',').replace('-', '−')} (p = {format(rho.pvalue, '.2f').replace('.', ',')})")
+""")
+code(r"""
+g = full[(full.dataset == "dailydialog") & (full["pool"] == "multihead")]
+if len(g) and g["p"].notna().all():
+    LBL = ["neutral", "joy", "surprise", "anger", "sadness", "disgust", "fear"]
+    y = g.iloc[0]["y"]
+    rows = [{"": "vraie répartition (test)", **{c: 100 * (y == k).mean() for k, c in enumerate(LBL)}, "exactitude": np.nan}]
+    for loss, gg in g.groupby("loss"):
+        p = np.concatenate(gg["p"].values)
+        rows.append({"": f"prédictions, perte {loss}", **{c: 100 * (p == k).mean() for k, c in enumerate(LBL)},
+                     "exactitude": 100 * gg.acc.mean()})
+    display(Markdown("**DailyDialog, multi-têtes : répartition des prédictions (%) selon la perte** (2 backbones, 3 graines)"))
+    display(pd.DataFrame(rows).set_index("").round(1))
+""")
+md(r"""
+**Réponse élargie à Q2** (trois backbones : Gemma-270M, Gemma-1B, Qwen-0,5B ; cinq jeux).
+- **Toujours aucun gain des prototypes** : ils battent les multi-têtes dans 3 cellules sur 22 seulement, avec un écart moyen d'environ −1,3 point. Le constat ne dépend donc pas de Gemma-1B.
+- **Le gain ne suit pas le déséquilibre** : la corrélation de Spearman est nulle (ρ ≈ −0,05). Sur **DailyDialog (492:1)**, le cas le plus favorable à l'hypothèse de l'article, les prototypes font même **moins bien** (−2,4 à −3,0 points).
+- **Découverte : la perte d'UniMER s'effondre complètement sur DailyDialog.** Avec elle, le modèle prédit *fear* (0,2 % du test) pour **96 %** des énoncés et ne prédit plus jamais *neutral* (82 % du test). L'exactitude tombe à **1,5 %**, contre 84 % avec l'entropie croisée, et le macro-F1 est divisé par plus de deux (≈ 15 contre ≈ 36). La pondération par nombre effectif donne à *fear* un poids bien supérieur à celui de *neutral* : plus le déséquilibre est fort, plus la perte censée le corriger devient nuisible. C'est l'inverse des affirmations A2 et A3.
+""")
+
 md(r"""
 ## 8. Conclusions provisoires et suite
 
 **Établi à ce stade (petits modèles, backbone gelé, 3 à 5 graines)**
 1. **Le pooling par prototypes n'apporte rien** par rapport à une attention multi-têtes standard. Le résultat est le même pour 5 backbones et 4 jeux de données, et les prototypes sont plus souvent légèrement en dessous (test des signes ci-dessus). L'ablation de l'article, sur une seule graine, ne permettait pas de voir ça.
 2. **Ce n'est pas propre à Gemma (Q1)** : mêmes conclusions pour Qwen et XLM-R. La taille du backbone aide un peu ; le pooling, non.
-3. **La perte anti-déséquilibre de l'article sur-corrige** : mF1 inchangé, mais −10 à −14 points d'exactitude sur MELD (−8 sur M3ED, −16 sur AkaCE), et le modèle prédit trop les classes rares. Un *logit adjustment* fait aussi bien sans ce coût.
+3. **La perte anti-déséquilibre de l'article sur-corrige** : mF1 inchangé, mais −10 à −12 points d'exactitude sur MELD, et le modèle prédit trop les classes rares ; sur DailyDialog, l'exactitude s'effondre à 1,5 % (§9.4). Un *logit adjustment* fait aussi bien sans ce coût.
 4. **Changer de jeu de données (Q2)** fait varier les scores de 15 à 41 de mF1, surtout selon la langue, mais ne fait apparaître aucun gain des prototypes, même sur les jeux très déséquilibrés.
-5. **Groupes démographiques (Q3)** : léger désavantage pour les énoncés d'hommes dans MELD (non significatif à cette taille), rien sur le genre dans M3ED, et des groupes d'âge trop petits pour conclure. Entraîner sur un seul groupe ne crée pas d'avantage pour ce groupe.
+5. **Questions complémentaires (§9)** : des prototypes *réellement* ancrés à leur classe réparent le déficit d'UniMER, mais ne dépassent pas l'attention multi-têtes ; les prototypes d'UniMER font moins bien sur les classes rares ; et sur un corpus très déséquilibré (DailyDialog), la perte de l'article s'effondre (96 % de prédictions *fear*).
+6. **Groupes démographiques (Q3)** : léger désavantage pour les énoncés d'hommes dans MELD (non significatif à cette taille), rien sur le genre dans M3ED, et des groupes d'âge trop petits pour conclure. Entraîner sur un seul groupe ne crée pas d'avantage pour ce groupe.
 
-**Limites** : backbones gelés et petits (≤ 1,5B, contre 12B dans l'article), texte seul, 3 graines pour la plupart des cellules. Q2 et Q3 reposent sur un seul backbone (Gemma-3-1B).
+**Limites** : backbones gelés et petits (≤ 1,5B, contre 12B dans l'article), texte seul, 3 graines pour la plupart des cellules. Q3 repose sur un seul backbone (Gemma-3-1B).
 
 **Suite**
 - Confirmer avec LoRA et de plus gros backbones (Gemma-3-4B/12B) sur GPU : le notebook `colab/UniMER_colab.ipynb` est prêt.

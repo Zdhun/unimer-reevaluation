@@ -1,4 +1,12 @@
 model,dataset,loss,delta,sd,n_seeds,wins,p_wilcoxon,comparison
+Qwen2.5-0.5B-Instruct,akace,ce,0.0955686912346515,2.8899409180626012,3,2,1.0,prototype − multihead
+Qwen2.5-0.5B-Instruct,akace,unimer,0.8820957848862993,2.2040884081492793,3,2,0.75,prototype − multihead
+Qwen2.5-0.5B-Instruct,dailydialog,ce,-2.4038065952437626,1.2157947524260722,3,0,0.25,prototype − multihead
+Qwen2.5-0.5B-Instruct,dailydialog,unimer,-2.9599154405544628,3.1977526836912067,3,1,0.5,prototype − multihead
+Qwen2.5-0.5B-Instruct,emorynlp,ce,-2.776926707710409,0.7859952169714243,3,0,0.25,prototype − multihead
+Qwen2.5-0.5B-Instruct,emorynlp,unimer,-1.4155903877962062,1.8831714213288417,3,1,0.5,prototype − multihead
+Qwen2.5-0.5B-Instruct,m3ed,ce,-0.7126121087981108,0.3511223614259418,3,0,0.25,prototype − multihead
+Qwen2.5-0.5B-Instruct,m3ed,unimer,-0.42750099092309646,1.500635976368388,3,2,1.0,prototype − multihead
 Qwen2.5-0.5B-Instruct,meld,ce,0.23102327336993098,1.1877733204390297,3,1,1.0,prototype − multihead
 Qwen2.5-0.5B-Instruct,meld,unimer,-1.0689085396277034,1.8548917076626814,3,1,0.5,prototype − multihead
 Qwen2.5-1.5B-Instruct,meld,ce,-0.9057569398900048,1.766624437434268,3,1,0.75,prototype − multihead
@@ -12,6 +20,14 @@ gemma-3-1b-it,m3ed,unimer,-0.3859466075740484,2.677796267734316,3,1,0.75,prototy
 gemma-3-1b-it,meld,ce,-2.0808267112952765,2.842516890206416,3,0,0.25,prototype − multihead
 gemma-3-1b-it,meld,la,-2.2901533199703543,0.37074024316241183,3,0,0.25,prototype − multihead
 gemma-3-1b-it,meld,unimer,-1.9081282877849104,0.8884308754460094,3,0,0.25,prototype − multihead
+gemma-3-270m-it,akace,ce,0.6434095316248344,0.6294818756255638,3,2,0.5,prototype − multihead
+gemma-3-270m-it,akace,unimer,-2.5568052479595904,2.114052090520372,3,0,0.25,prototype − multihead
+gemma-3-270m-it,dailydialog,ce,-2.9085187029550723,2.1825410212235834,3,0,0.25,prototype − multihead
+gemma-3-270m-it,dailydialog,unimer,-2.6835696978280708,1.1133252823113224,3,0,0.25,prototype − multihead
+gemma-3-270m-it,emorynlp,ce,-3.154548124528896,1.10284071471656,3,0,0.25,prototype − multihead
+gemma-3-270m-it,emorynlp,unimer,-1.4163042334736717,2.726920887047971,3,1,0.5,prototype − multihead
+gemma-3-270m-it,m3ed,ce,-0.764064170829042,2.3939434189868165,3,1,0.75,prototype − multihead
+gemma-3-270m-it,m3ed,unimer,-1.0761277055855176,1.0118666594427217,3,0,0.25,prototype − multihead
 gemma-3-270m-it,meld,ce,-1.686970954947381,0.5497854831164344,3,0,0.25,prototype − multihead
 gemma-3-270m-it,meld,unimer,-1.9607999680106192,1.2861122647656538,5,0,0.0625,prototype − multihead
 xlm-roberta-large,meld,ce,-3.2660698689948275,1.7121629408315155,3,0,0.25,prototype − multihead

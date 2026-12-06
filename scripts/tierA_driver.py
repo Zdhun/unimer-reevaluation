@@ -79,6 +79,25 @@ def jobs_fast():
     return J
 
 
+def jobs_extra():
+    """Questions complémentaires (3 graines), par priorité : 4 = prototypes réellement ancrés (MELD, 5 backbones) ;
+    5 = Q2 sur deux backbones de plus ; 6 = DailyDialog (492:1, test extrême de l'effet du déséquilibre)."""
+    S3, J = SEEDS[:3], []
+    for m in ["gemma-3-270m-it", "gemma-3-1b-it", "Qwen2.5-0.5B-Instruct", "Qwen2.5-1.5B-Instruct", "xlm-roberta-large"]:
+        for l in ["unimer", "ce"]:
+            J += [(4, m, "meld", f"--pooling anchored --loss {l} --seed {s}") for s in S3]
+    for m in ["gemma-3-270m-it", "Qwen2.5-0.5B-Instruct"]:
+        for d in ["emorynlp", "akace", "m3ed"]:
+            for p in ["multihead", "prototype"]:
+                for l in ["unimer", "ce"]:
+                    J += [(5, m, d, f"--pooling {p} --loss {l} --seed {s}") for s in S3]
+    for m in ["gemma-3-270m-it", "Qwen2.5-0.5B-Instruct"]:
+        for p in ["multihead", "prototype"]:
+            for l in ["unimer", "ce"]:
+                J += [(6, m, "dailydialog", f"--pooling {p} --loss {l} --seed {s}") for s in S3]
+    return J
+
+
 def ready(m, d):
     return all((CACHE / m / d / s / "done").exists() for s in ["train", "dev", "test"])
 
@@ -95,13 +114,14 @@ def main():
     ap.add_argument("--out", default="", help="dossier de résultats (défaut : results/tierA)")
     ap.add_argument("--no-wait", action="store_true", help="ne pas attendre une extraction en cours")
     ap.add_argument("--fast", action="store_true", help="grille resserrée (~3 h)")
+    ap.add_argument("--extra", action="store_true", help="questions complémentaires (ancrage, Q2 élargi, DailyDialog)")
     o = ap.parse_args()
     keep_m = set(o.models.split(",")) if o.models else None
     keep_p = {float(x) for x in o.phases.split(",")} if o.phases else None
     extra = ["--out", o.out] if o.out else []
     while True:
         todo = []
-        for ph, m, d, args in (jobs_fast() if o.fast else jobs()):
+        for ph, m, d, args in (jobs_extra() if o.extra else jobs_fast() if o.fast else jobs()):
             if (keep_m and m not in keep_m) or (keep_p and ph not in keep_p):
                 continue
             a = parser().parse_args(["--model", m, "--dataset", d] + args.split() + extra)
