@@ -48,3 +48,13 @@ Toutes les références citées ici figurent dans `paper/refs.bib`. Elles ont é
 - Les scores MELD macro-F1 / par classe des méthodes LLM (InstructERC, LaERC-S, BiosERC) n'ont pas été extraits des PDF. Les recherches ne remontaient que des résumés. À relever dans les tableaux originaux avant de les citer.
 - CKERC (arXiv 2403.07260 v1) est devenu LaERC-S (même identifiant arXiv, v2, COLING 2025) : citer uniquement LaERC-S.
 - Pages exactes de Gorrostieta et al. 2019 et de Xu et al. 2020 (ECCV Workshops) : non renseignées dans le .bib.
+
+## 6. Réorientation « petits modèles » (décembre 2026)
+
+Recherche rapide (deux requêtes web, non exhaustive) sur les petits LLM en ERC : aucun article trouvé qui étudie comment des petits modèles réagissent à une recette ERC conçue pour de grands LLM.
+
+- **Le plus proche : Kashif et al. (2026), atelier CAS, ACL Anthology `2026.cas-1.8`.** Étude des choix d'entraînement de transformers en ERC (longueur et direction du contexte, gel de couches, PEFT, déséquilibre des classes). Texte complet non lu : à lire, ajouter à `refs.bib` avec le BibTeX officiel de l'Anthology, et distinguer (eux : choix d'entraînement génériques ; nous : les composants d'une méthode publiée, l'effet de la taille, des tests valides sur les énoncés).
+- BERT-ERC (Qu et al., arXiv 2301.06745) : RoBERTa-base partiellement gelé, focal loss, motivé par les ressources limitées. Utile pour la motivation « petits modèles ».
+- Kaplan et al. (arXiv 2508.05474) : un petit LLM pour générer des données ERC, pas pour classer. À citer en passant.
+
+À refaire avant soumission : recherche ACL Anthology et arXiv sur « small language model » ou « sub-billion » avec « emotion recognition in conversation ».

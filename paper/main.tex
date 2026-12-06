@@ -29,8 +29,8 @@
 \newcommand{\retenir}[1]{\par\medskip\noindent\fcolorbox{black!35}{black!4}{\parbox{\dimexpr\columnwidth-2\fboxsep-2\fboxrule\relax}{\small\textbf{À retenir.} #1}}\par\medskip}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 
-\title{Le pooling par prototypes de classe aide-t-il vraiment ?\\
-Une réévaluation d'UniMER sur plusieurs graines, backbones,\\ jeux de données et groupes de locuteurs}
+\title{Que deviennent les recettes des grands LLM à petite échelle ?\\
+Les petits modèles de langue face à UniMER\\ pour la reconnaissance d'émotions en texte seul}
 
 \author{Auteur·e(s) à compléter \\
   \textit{Rapport d'étape -- version du 1\textsuperscript{er} décembre 2026} }
@@ -39,7 +39,7 @@ Une réévaluation d'UniMER sur plusieurs graines, backbones,\\ jeux de données
 \maketitle
 
 \begin{abstract}
-UniMER \citep{qin-anastasiu-2026-unimer} reconnaît les émotions dans les conversations avec un LLM et un \emph{pooling par prototypes de classe} : une tête d'attention par émotion. L'article affirme que ce pooling aide les émotions rares, d'autant plus que le corpus est déséquilibré. Nous avons vérifié ces affirmations de trois façons : en relisant les chiffres publiés, en reproduisant la méthode sur MELD, puis avec 203 entraînements à backbone gelé (5 backbones, 4 jeux de données, groupes de genre et d'âge). \textbf{Nos conclusions sont les suivantes.} (1) Le gain publié compare la meilleure de cinq graines à un run unique : rapporté à la moyenne des graines, il est nul sur MELD. (2) Les prototypes n'apportent rien de plus qu'une attention ordinaire. Ils ne battent l'attention multi-têtes que dans 1 configuration sur 16 ($-1{,}3$\pp{} en moyenne), et une seule tête d'attention fait aussi bien avec trois fois moins de paramètres. Ce qui compte, c'est d'utiliser une attention plutôt qu'une moyenne ($+8$ à $+19$\pp). (3) Le gain ne croît pas avec le déséquilibre, et le classement de déséquilibre publié est faux pour M3ED (25:1, et non 11:1). (4) La perte anti-déséquilibre de l'article sur-corrige : le macro-F1 ne bouge pas, mais l'exactitude baisse de 6 à 11\pp ; avec LoRA, elle fait même s'effondrer le modèle (24\,\% d'exactitude, contre 61\,\% avec l'entropie croisée). (5) La langue du corpus pèse bien plus que le pooling, et les écarts entre genres ou âges sont faibles et viennent des données. Nos modèles ont au plus 1,5B paramètres : nous ne réfutons pas UniMER à 12B, mais ses conclusions reposent sur des écarts plus petits que la variance entre graines.
+Les méthodes récentes de reconnaissance des émotions dans les conversations (ERC) sont conçues et évaluées sur de grands LLM. UniMER \citep{qin-anastasiu-2026-unimer} en est un exemple : un Gemma-3-12B adapté par LoRA, un \emph{pooling par prototypes de classe} (une tête d'attention par émotion) et une perte anti-déséquilibre, deux composants présentés comme indépendants du backbone. Nous posons une question pratique : \textbf{comment des petits modèles de langue (0,27B à 1,5B paramètres), en texte seul, réagissent-ils à cette recette ?} Nous étudions cinq backbones (Gemma-3, Qwen2.5 et l'encodeur XLM-R), cinq jeux de données en trois langues (anglais, chinois, akan), plus de 340 entraînements à backbone gelé et une reproduction LoRA sur MELD. Chaque écart est testé par bootstrap sur les énoncés du test, avec correction de Holm. \textbf{Résultats.} (1) Ce qui aide les petits modèles, c'est l'\emph{attention} : $+14{,}8$\pp{} de macro-F1 par rapport à la moyenne des tokens, significatif pour les 5 backbones. (2) Les prototypes n'y ajoutent rien : ils font moins bien qu'une attention multi-têtes ordinaire dans 25 cellules sur 26, et ne gagnent significativement dans aucune. Leurs têtes ne sont liées à aucune classe ; une fois ancrées, elles rejoignent l'attention ordinaire sans la dépasser. (3) La perte d'UniMER n'apporte aucun gain significatif de macro-F1, coûte 3 à 11\pp{} d'exactitude, et s'effondre sur un corpus très déséquilibré (DailyDialog : 1,7\,\% d'exactitude) à cause du cumul de la pondération, du lissage et du terme KL. Son effet sur les classes rares s'obtient sans réentraîner, par une correction des logits après coup. (4) Entre 0,27B et 1,5B, aucun effet du pooling ne change avec la taille ; seul le coût de la perte diminue légèrement. (5) La langue pèse bien plus que la méthode : de 14 (akan) à 42 (anglais) de macro-F1. En relisant les chiffres publiés, nous montrons aussi que le gain annoncé des prototypes compare la meilleure graine à un run unique, et que le déséquilibre publié pour M3ED est faux. Nos conclusions portent sur les petits modèles en texte seul : elles ne disent rien d'UniMER à 12B avec vidéo.
 \end{abstract}
 
 % ------------------------------------------------------------------
@@ -55,10 +55,19 @@ UniMER \citep{qin-anastasiu-2026-unimer} combine trois idées : décrire la vid�
   \item[\textbf{A2}] ce gain croît avec le déséquilibre du corpus ;
   \item[\textbf{A3}] la perte proposée, conçue contre le déséquilibre, protège les classes rares.
 \end{itemize}
-Notre projet pose en outre trois questions : \textbf{Q1}, les résultats dépendent-ils du backbone Gemma ? \textbf{Q2}, se généralisent-ils à d'autres jeux de données ? \textbf{Q3}, les performances diffèrent-elles selon le genre ou l'âge du locuteur ?
+\paragraph{Notre question : et pour les petits modèles ?}
+Un Gemma-3-12B adapté par LoRA demande un GPU de 80\,Go et 1,6 à 2,8\,h par run. Beaucoup d'usages de l'ERC n'ont pas ce budget : déploiement sur appareil, laboratoires sans grappe de calcul, langues peu dotées où l'on dispose de peu de données. Or rien dans la description du pooling par prototypes ni de la perte ne dépend de la taille du backbone : si ces composants apportent quelque chose, cela devrait se voir aussi à petite échelle. Nous étudions donc \textbf{comment des petits modèles de langue (0,27B à 1,5B paramètres), en texte seul, réagissent à la recette d'UniMER}, à travers cinq questions :
+\begin{itemize}\setlength\itemsep{0pt}
+  \item[\textbf{Q1}] Les composants d'UniMER (pooling, perte) aident-ils les petits modèles ? (\S\ref{sec:lora}, \S\ref{sec:q1}, \S\ref{sec:perte})
+  \item[\textbf{Q2}] Leur effet change-t-il avec la taille du modèle, entre 0,27B et 1,5B ? (\S\ref{sec:scale})
+  \item[\textbf{Q3}] Tient-il d'un jeu de données et d'une langue à l'autre ? (\S\ref{sec:q2})
+  \item[\textbf{Q4}] Quand un composant échoue, pourquoi, et comment le corriger ? (\S\ref{sec:fix})
+  \item[\textbf{Q5}] Les performances diffèrent-elles selon le genre ou l'âge du locuteur ? (\S\ref{sec:q3})
+\end{itemize}
+Les affirmations A1 à A3 servent de fil conducteur : nous les testons dans le régime des petits modèles, sans prétendre les réfuter à 12B.
 
 \paragraph{Réponse courte.}
-Le tableau~\ref{tab:verdict} résume nos réponses. Aucune des trois affirmations ne résiste à une évaluation sur plusieurs graines. Le gain vient de l'\emph{attention}, que n'importe quelle tête apporte, et non des \emph{prototypes}.
+Le tableau~\ref{tab:verdict} résume nos réponses. Aucune des trois affirmations ne résiste à une évaluation sur plusieurs graines. Le gain vient de l'\emph{attention}, que n'importe quelle tête apporte, et non des \emph{prototypes}. Nous ne nous arrêtons pas à ce constat : la \S\ref{sec:fix} identifie la cause de chaque défaut et propose une correction testée.
 
 \begin{table*}[t]
 \centering\small
@@ -73,10 +82,16 @@ A2 -- Le gain croît avec le déséquilibre & Recomptage de M3ED ; 4 jeux de 4,5
 A3 -- La perte protège les classes rares & Même tête, perte de l'article contre entropie croisée et \emph{logit adjustment} & \textbf{Sur-correction.} Macro-F1 inchangé, exactitude $-6$ à $-11$\pp ; effondrement avec LoRA & \ref{sec:lora}, \ref{sec:perte} \\
 F1 de \emph{fear} 39,6 et \emph{disgust} 48,1 sur MELD & LoRA, Gemma-3-270M, texte seul & \textbf{Non reproduit} ($\approx$4), mais non concluant : modèle 44 fois plus petit, sans vidéo & \ref{sec:lora} \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{Questions du projet}} \\
-Q1 -- Autres backbones que Gemma & Gemma 270M/1B, Qwen 0,5B/1,5B, XLM-R & \textbf{Mêmes conclusions} pour les cinq ; la taille aide un peu ($+2$ à $+4$\pp) & \ref{sec:q1} \\
-Q2 -- Autres jeux de données & EmoryNLP (en), M3ED (zh), AkaCE (akan) & \textbf{Aucun gain des prototypes} ; la langue domine (macro-F1 de 14 à 42) & \ref{sec:q2} \\
-Q3 -- Groupes démographiques & Genre (MELD, M3ED), âge (M3ED) ; entraînement par groupe & \textbf{Écarts faibles}, venant des données, indépendants du pooling & \ref{sec:q3} \\
+\multicolumn{4}{@{}l}{\emph{Questions sur les petits modèles}} \\
+Q1 -- Les composants d'UniMER aident-ils les petits modèles ? & Gemma 270M/1B, Qwen 0,5B/1,5B, XLM-R ; 94 écarts testés par bootstrap, correction de Holm & \textbf{L'attention oui} ($+14{,}8$\pp, 10/10 significatifs) ; \textbf{prototypes et perte non} (aucun gain significatif) & \ref{sec:q1}, \ref{sec:scale} \\
+Q2 -- L'effet change-t-il avec la taille ? & Écarts en fonction du nombre de paramètres, 0,27B à 1,5B & \textbf{Non} pour le pooling ; le coût de la perte diminue légèrement & \ref{sec:scale} \\
+Q3 -- Autres jeux de données et langues & EmoryNLP (en), M3ED (zh), AkaCE (akan) & \textbf{Aucun gain des prototypes} ; la langue domine (macro-F1 de 14 à 42) & \ref{sec:q2} \\
+Q5 -- Groupes démographiques & Genre (MELD, M3ED), âge (M3ED) ; entraînement par groupe & \textbf{Écarts faibles}, venant des données, indépendants du pooling & \ref{sec:q3} \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Causes et corrections}} \\
+Pourquoi les prototypes ne gagnent pas & Prototypes réellement ancrés ; multi-têtes de même capacité & \textbf{Têtes non ancrées.} Une fois ancrés : 10/10 contre UniMER, mais au niveau des multi-têtes ; pas un effet de taille & \ref{sec:fix} \\
+Pourquoi la perte s'effondre & Composantes retirées une à une (DailyDialog, 492:1) & \textbf{Cumul} poids + lissage + KL ; la CE pondérée seule est la meilleure & \ref{sec:fix} \\
+Que fait la perte, au fond ? & \emph{Logit adjustment} post-hoc sur les logits enregistrés, sans réentraînement & \textbf{Un décalage des priors} : même compromis que la perte, sans risque d'effondrement & \ref{sec:fix} \\
 \bottomrule
 \end{tabular}
 \caption{Synthèse : ce que l'article affirme, ce que nous avons testé et ce que nous concluons. La dernière colonne renvoie aux sections.}
@@ -88,7 +103,8 @@ Q3 -- Groupes démographiques & Genre (MELD, M3ED), âge (M3ED) ; entraînement 
   \item Une \textbf{réanalyse des chiffres publiés}, qui montre que l'ablation clé repose sur la meilleure graine, et que le déséquilibre annoncé pour M3ED ne correspond pas aux annotations (\S\ref{sec:reanalyse}).
   \item Une \textbf{observation simple sur la méthode} : rien ne relie la tête $k$ à la classe $k$, si bien que les « prototypes » ne sont que des têtes d'attention concaténées (\S\ref{sec:unimer}).
   \item Une \textbf{reproduction multi-graines} avec LoRA sur MELD complet, et le diagnostic de l'effondrement qu'elle produit (\S\ref{sec:lora}).
-  \item Une \textbf{grille à backbone gelé} de 203 entraînements, qui isole l'effet du pooling et de la perte et répond à Q1, Q2 et Q3 (\S\ref{sec:gele}).
+  \item Une \textbf{grille à backbone gelé} de plus de 340 entraînements, qui isole l'effet du pooling et de la perte et répond à Q1, Q3 et Q5 (\S\ref{sec:gele}).
+  \item Un \textbf{diagnostic des causes, avec une correction pour chacune} : des prototypes réellement ancrés, l'identification de la composante de la perte qui la fait s'effondrer, et une correction après coup qui reproduit son effet sans réentraînement (\S\ref{sec:fix}).
   \item Une \textbf{annotation du genre} des 304 locuteurs de MELD (96,7\,\% des énoncés), réutilisable pour d'autres études de biais.
 \end{itemize}
 
@@ -263,14 +279,14 @@ Avec une évaluation tous les 20 pas et une patience de 3, 6 runs sur 15 s'arrê
 \retenir{Avec LoRA, la variance entre graines (4 à 8\pp) dépasse les écarts entre poolings : une seule graine ne permet pas de classer les méthodes. La perte de l'article fait sur-prédire les classes rares jusqu'à l'effondrement ; l'entropie croisée corrige l'effondrement mais abandonne les classes rares.}
 
 % ------------------------------------------------------------------
-\section{Grille à backbone gelé : Q1, Q2, Q3}
+\section{Grille à backbone gelé}
 \label{sec:gele}
 
 \paragraph{Pourquoi geler le backbone.}
 Le LoRA est instable à notre échelle et coûte environ 10~minutes par run. Or la question posée par l'article porte sur le \emph{pooling} et la \emph{perte}, pas sur l'adaptation du backbone. Nous extrayons donc une seule fois les états cachés de la dernière couche de chaque backbone, puis n'entraînons que la tête (pooling, MLP et classifieur). Une tête s'entraîne en moins d'une minute, ce qui permet de multiplier backbones, jeux de données et graines. À représentation fixée, toute différence de score vient forcément de la tête.
 
 \paragraph{Détails.}
-Contexte de 5 énoncés, 128 tokens, troncature à gauche, standardisation estimée sur le train. AdamW, lr $5\cdot10^{-4}$, lots de 32, au plus 20 époques, arrêt sur le macro-F1 du dev (patience 4). 3 graines par configuration (5 pour Gemma-270M sur MELD), 203 runs au total. Poolings : moyenne (classifieur linéaire), une seule tête d'attention, attention multi-têtes (7 têtes moyennées, 0,9\,M paramètres) et prototypes (7 têtes concaténées, 2,7\,M paramètres). Pertes : celle de l'article, l'entropie croisée simple et le \emph{logit adjustment} \citep{menon-etal-2021-logit}, qui corrige le déséquilibre en décalant les scores selon la fréquence des classes.
+Contexte de 5 énoncés, 128 tokens, troncature à gauche, standardisation estimée sur le train. AdamW, lr $5\cdot10^{-4}$, lots de 32, au plus 20 époques, arrêt sur le macro-F1 du dev (patience 4). 3 graines par configuration (5 pour Gemma-270M sur MELD), plus de 340 runs au total, variantes comprises. Poolings : moyenne (classifieur linéaire), une seule tête d'attention, attention multi-têtes (7 têtes moyennées, 0,9\,M paramètres) et prototypes (7 têtes concaténées, 2,7\,M paramètres). Pertes : celle de l'article, l'entropie croisée simple et le \emph{logit adjustment} \citep{menon-etal-2021-logit}, qui corrige le déséquilibre en décalant les scores selon la fréquence des classes.
 
 \subsection{Q1 : d'autres backbones que Gemma}
 \label{sec:q1}
@@ -312,7 +328,7 @@ Sur les poolings à attention, la perte de l'article laisse le macro-F1 presque 
 
 \retenir{À représentation fixée, l'attention apporte 8 à 19\pp{} de macro-F1 ; les prototypes, rien de plus (1 cas favorable sur 16, et une seule tête fait aussi bien). La perte de l'article échange de l'exactitude contre un macro-F1 inchangé. Ces conclusions valent pour Gemma, Qwen et XLM-R (Q1).}
 
-\subsection{Q2 : d'autres jeux de données}
+\subsection{Q3 : d'autres jeux de données}
 \label{sec:q2}
 
 Nous gardons Gemma-1B et faisons varier le jeu (tableau~\ref{tab:data}) : EmoryNLP \citep{zahiri-choi-2018-emotion}, en anglais et peu déséquilibré (4,5:1) ; M3ED \citep{zhao-etal-2022-m3ed}, en chinois (25:1) ; AkaCE \citep{sasu-etal-2025-akan}, en akan, une langue peu dotée (22:1). Si les prototypes servaient vraiment les classes rares, leur gain devrait être le plus grand sur M3ED et AkaCE.
@@ -337,7 +353,7 @@ EmoryNLP & en & 10\,352 & 4,5:1 & -- \\
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{figs/fig13_q2_datasets.pdf}
-  \caption{Q2 : macro-F1 de Gemma-1B (gelé) selon le jeu de données, avec la langue et le ratio de déséquilibre.}
+  \caption{Q3 : macro-F1 de Gemma-1B (gelé) selon le jeu de données, avec la langue et le ratio de déséquilibre.}
   \label{fig:q2}
 \end{figure*}
 
@@ -345,7 +361,7 @@ Ce n'est pas le cas (figure~\ref{fig:q2}). \textbf{Les prototypes n'apportent de
 
 \retenir{Aucun gain des prototypes, même sur les jeux les plus déséquilibrés : A2 n'est pas confirmée. Le choix de la langue fait varier le macro-F1 de 14 à 42, le choix du pooling de 1 à 2 points.}
 
-\subsection{Q3 : groupes démographiques}
+\subsection{Q5 : groupes démographiques}
 \label{sec:q3}
 
 Nous avons annoté le genre des 304 locuteurs de MELD (96,7\,\% des énoncés) ; M3ED fournit le genre et l'âge. Deux analyses, avec Gemma-1B : (a) \emph{a posteriori}, les modèles entraînés sur tout le train sont évalués séparément sur chaque groupe du test ; (b) \emph{entraînement par groupe}, on entraîne sur un seul groupe avec autant d'exemples qu'un entraînement mixte (4\,600 énoncés pour MELD, 8\,600 pour M3ED ; 2 sous-échantillons $\times$ 2 graines). La comparaison (b) distingue un effet de \emph{données} (un groupe est plus difficile à classer) d'un effet d'\emph{entraînement} (le modèle apprend mieux le groupe qu'il a vu).
@@ -353,7 +369,7 @@ Nous avons annoté le genre des 304 locuteurs de MELD (96,7\,\% des énoncés) ;
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{figs/fig14_q3_groups.pdf}
-  \caption{Q3 (Gemma-1B gelé). (a) Macro-F1 par groupe du test, pour les modèles entraînés sur tout le train (moyenne sur poolings, pertes et graines) ; $n$ = effectif de test. (b) Entraînement sur un seul groupe à effectif égal (lignes) et évaluation par genre (colonnes).}
+  \caption{Q5 (Gemma-1B gelé). (a) Macro-F1 par groupe du test, pour les modèles entraînés sur tout le train (moyenne sur poolings, pertes et graines) ; $n$ = effectif de test. (b) Entraînement sur un seul groupe à effectif égal (lignes) et évaluation par genre (colonnes).}
   \label{fig:q3}
 \end{figure*}
 
@@ -374,15 +390,130 @@ Nous avons annoté le genre des 304 locuteurs de MELD (96,7\,\% des énoncés) ;
 \retenir{Les écarts entre genres et âges sont faibles, souvent sous le seuil détectable, viennent des données plutôt que de l'entraînement, et ne dépendent pas du pooling.}
 
 % ------------------------------------------------------------------
+\section{Ce qui marche, et pourquoi}
+\label{sec:fix}
+
+Les sections précédentes montrent ce qui ne tient pas. Celle-ci explique \emph{pourquoi}, et propose pour chaque défaut une correction testée, toujours à backbone gelé et sur plusieurs graines.
+
+\paragraph{Ancrer réellement chaque tête à sa classe.}
+La \S\ref{sec:unimer} montre que rien ne lie la tête $k$ à la classe $k$. Nous testons donc la version que la description de l'article laisse supposer : la tête $k$ produit \emph{seule} le logit de la classe $k$, $\ell_k = u_k^\top\,\mathrm{GELU}(W c_k + b) + b_k$, où $W$ est partagé entre les classes. Sur MELD, avec 5 backbones et 2 pertes (tableau~\ref{tab:anchored}), ces prototypes ancrés battent ceux d'UniMER dans \textbf{10 cellules sur 10} ($+1{,}9$\pp{} en moyenne ; test des signes, $p=0{,}002$), avec environ quatre fois moins de paramètres. Mais ils ne font pas mieux que l'attention multi-têtes (5 cellules sur 10, $+0{,}3$\pp). L'idée de dédier une tête à chaque émotion n'est donc pas fausse ; elle est mal construite dans UniMER. Une fois réparée, elle rejoint l'attention ordinaire, sans la dépasser.
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Backbone & Perte & Multi-têtes & Prototypes & Ancrés \\
+\midrule
+Gemma-270M & CE & 38,9 & 37,6 & 39,2 \\
+ & UniMER & 38,0 & 36,0 & 38,0 \\
+Qwen-0,5B & CE & 38,6 & 38,8 & 40,2 \\
+ & UniMER & 39,1 & 38,1 & 40,4 \\
+XLM-R-large & CE & 38,6 & 35,3 & 36,9 \\
+ & UniMER & 37,2 & 35,4 & 36,7 \\
+Gemma-1B & CE & 42,7 & 40,6 & 42,3 \\
+ & UniMER & 41,8 & 39,9 & 41,6 \\
+Qwen-1,5B & CE & 40,9 & 40,0 & 43,4 \\
+ & UniMER & 42,1 & 40,6 & 42,1 \\
+\bottomrule
+\end{tabular}
+\caption{Macro-F1 (\%) sur le test de MELD, backbone gelé, moyenne sur 3 graines (5 pour Gemma-270M). Ancrés : la tête $k$ produit seule le logit $k$.}
+\label{tab:anchored}
+\end{table}
+
+\paragraph{Ce n'est pas une question de taille.}
+Les prototypes ont environ trois fois plus de paramètres que les multi-têtes. En donnant aux multi-têtes un MLP caché de 1\,024 (même nombre de paramètres, à 0,1\,\% près), les prototypes ne gagnent toujours que 3 cellules sur 10 ($-0{,}9$\pp). Agrandir le MLP ne sert pas non plus aux multi-têtes ($-0{,}7$\pp) : sur environ 10\,000 exemples, la capacité en plus surapprend. Le déficit des prototypes vient donc pour moitié de leur structure (têtes concaténées, non ancrées) et pour moitié de leurs paramètres en trop.
+
+\paragraph{Ce qui fait s'effondrer la perte.}
+La perte d'UniMER cumule trois mécanismes contre le déséquilibre : des poids par nombre effectif ($\beta=0{,}9999$), un lissage des étiquettes et un terme KL vers l'uniforme. Sur DailyDialog \citep{li-etal-2017-dailydialog}, très déséquilibré (492:1), elle s'effondre : le modèle prédit \emph{fear} (0,2\,\% du test) pour 96\,\% des énoncés, et l'exactitude tombe à 1,7\,\%. En retirant les composantes une à une (tableau~\ref{tab:lossfix}), on voit que \textbf{les poids ne sont pas en cause} : avec exactement les mêmes poids, mais sans lissage ni KL, la CE pondérée obtient le meilleur macro-F1. C'est le cumul des trois corrections, qui poussent toutes vers les classes rares, qui fait basculer le modèle. Adoucir les poids ($\beta=0{,}99$) évite aussi l'effondrement.
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Perte & mF1 & Exact. & \% \emph{fear} prédit \\
+\midrule
+Entropie croisée & 37,0 & 84,3 & 0,0 \\
+UniMER ($\beta=0{,}9999$, article) & 16,5 & 1,7 & 96,2 \\
+CE pondérée seule ($\beta=0{,}9999$) & \textbf{39,9} & 79,6 & 0,3 \\
+UniMER, $\beta=0{,}999$ & 36,3 & 70,0 & 20,9 \\
+UniMER, $\beta=0{,}99$ & 37,9 & 84,3 & 0,1 \\
+\emph{Logit adjustment} (entraîné) & 38,0 & 78,4 & 1,0 \\
+\bottomrule
+\end{tabular}
+\caption{DailyDialog (vraie part de \emph{fear} : 0,2\,\%), tête multi-têtes, 2 backbones $\times$ 3 graines. Seul le cumul poids + lissage + KL fait s'effondrer le modèle.}
+\label{tab:lossfix}
+\end{table}
+
+\paragraph{La perte d'UniMER agit surtout comme un décalage des priors.}
+Si la perte sert surtout à déplacer les décisions vers les classes rares, une correction \emph{après coup} devrait faire à peu près la même chose. Nous l'avons vérifié sans réentraîner aucun modèle : à partir des logits de test enregistrés de chaque tête entraînée en entropie croisée, nous appliquons le \emph{logit adjustment} post-hoc \citep{menon-etal-2021-logit}, $\hat y = \arg\max_k\, \ell_k - \tau \log \pi_k$, avec $\pi$ les fréquences du train et $\tau=1$ fixé \emph{a priori}, sans réglage. Sur 39 cellules (4 jeux $\times$ backbones $\times$ poolings), cette correction gratuite fait jeu égal avec la perte d'UniMER (22 cellules sur 39, $+0{,}8$\pp{} de macro-F1 et $+6{,}0$\pp{} d'exactitude en moyenne ; figure~\ref{fig:posthoc}). Sur MELD, les deux produisent le même compromis : F1 de \emph{fear} de 9,2 contre 8,1, part de \emph{neutral} prédite de 28 contre 30\,\% (vraie part : 48\,\%), exactitude de 42 contre 45\,\%. La différence est qu'une correction après coup ne peut pas faire s'effondrer l'entraînement : sur DailyDialog, elle garde 36 de macro-F1 et 74\,\% d'exactitude, là où la perte d'UniMER tombe à 15 et 1,7\,\%.
+
+Le $\tau=1$ théorique corrige pourtant trop, comme la perte d'UniMER : sur MELD, il coûte 3\pp{} de macro-F1 par rapport à l'entropie croisée seule. La figure~\ref{fig:posthoc}c montre que la correction utile est bien plus faible ($\tau\approx0{,}25$ à $0{,}5$, soit $+0{,}3$ à $+3{,}5$\pp{} selon le jeu). Cette courbe est calculée sur le test : elle indique un ordre de grandeur, pas un réglage. Choisir $\tau$ sur le dev demande d'enregistrer aussi les logits du dev, ce que nos runs ne font pas encore.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figs/fig16_posthoc_la.pdf}
+  \caption{\emph{Logit adjustment} post-hoc, appliqué aux logits de test enregistrés, sans réentraînement (backbone gelé ; moyenne sur backbones, poolings et graines). (a) Macro-F1 et (b) exactitude : entropie croisée, entropie croisée corrigée après coup ($\tau=1$), et perte d'UniMER. (c) Sensibilité à $\tau$ pour les têtes entraînées en entropie croisée ; calculée sur le test, à titre indicatif.}
+  \label{fig:posthoc}
+\end{figure*}
+
+\paragraph{Une recette simple.}
+Pour une tête de classification en ERC déséquilibrée, nos résultats suggèrent : (i) une attention multi-têtes, ou une tête unique, plutôt que des prototypes (ou des prototypes \emph{ancrés} si l'on veut une tête lisible par classe) ; (ii) l'entropie croisée, éventuellement pondérée, sans cumuler pondération, lissage et régularisation vers l'uniforme ; (iii) si l'on veut favoriser les classes rares, une correction des priors après coup, avec $\tau$ choisi sur le dev, qui se règle sans réentraîner et ne peut pas faire s'effondrer le modèle.
+
+\retenir{Les défauts d'UniMER ont des causes identifiables. Les prototypes ne sont pas ancrés : une fois ancrés, ils gagnent 10 cellules sur 10 contre la version de l'article, mais rejoignent seulement l'attention ordinaire. La perte s'effondre à cause du cumul de trois corrections, pas des poids eux-mêmes. Et l'essentiel de son effet sur les classes rares s'obtient gratuitement, après coup, par une simple soustraction des log-priors.}
+
+% ------------------------------------------------------------------
+\section{Effet de la taille et solidité statistique}
+\label{sec:scale}
+
+\paragraph{Tester sur les énoncés, pas seulement sur les graines.}
+Avec 3 graines, un test sur les graines (Wilcoxon) ne peut jamais descendre sous $p=0{,}25$ : aucun écart ne peut y être significatif, quelle que soit sa taille. Nous testons donc chaque écart par \emph{bootstrap apparié sur les énoncés du test} (10\,000 tirages ; les mêmes énoncés sont tirés pour toutes les graines, et l'écart est moyenné sur les graines), puis nous corrigeons par la méthode de Holm sur les 94 écarts à la fois (5 comparaisons $\times$ backbones $\times$ jeux $\times$ perte ou pooling). Ce test prend en compte la variance du test, que les écarts-types sur les graines ignorent.
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Comparaison & Cell. & $\Delta$ mF1 & $>0$ & Sig. ($+$/$-$) \\
+\midrule
+Attention $-$ moyenne & 10 & $+14{,}8$ & 10 & 10 / 0 \\
+Prototypes $-$ multi-têtes & 26 & $-1{,}6$ & 1 & 0 / 4 \\
+Ancrés $-$ prototypes & 10 & $+1{,}9$ & 10 & 3 / 0 \\
+Ancrés $-$ multi-têtes & 10 & $+0{,}3$ & 4 & 0 / 0 \\
+Perte UniMER $-$ CE & 38 & $-2{,}6$ & 14 & 0 / 5 \\
+\bottomrule
+\end{tabular}
+\caption{Écarts appariés sur la grille gelée (5 jeux, 5 backbones ; AkaCE exclu, ses prédictions n'étant pas redistribuables). $\Delta$ mF1 : écart moyen en points ; $>0$ : cellules où l'écart est positif ; Sig. : cellules significatives après correction de Holm ($p<0{,}05$), en faveur ($+$) ou en défaveur ($-$) du premier terme.}
+\label{tab:stats}
+\end{table}
+
+Le tableau~\ref{tab:stats} confirme les conclusions des sections précédentes, cette fois avec un test valide. L'attention bat la moyenne partout, significativement. Les prototypes ne battent \emph{jamais} significativement l'attention multi-têtes, et perdent significativement dans 4 cellules. La perte d'UniMER n'apporte aucun gain significatif de macro-F1 : ses 5 écarts significatifs sont des pertes (4 sur DailyDialog, 1 sur MELD), et elle coûte 3 à 11\pp{} d'exactitude selon le jeu (83\pp{} sur DailyDialog).
+
+\paragraph{Comment ces effets varient avec la taille.}
+La figure~\ref{fig:scale} trace chaque écart en fonction du nombre de paramètres. Entre 0,27B et 1,5B, \textbf{aucun effet du pooling ne dépend de la taille} : l'avantage de l'attention reste entre 14 et 18\pp, celui des prototypes ancrés sur ceux d'UniMER autour de 2\pp, et l'écart prototypes $-$ multi-têtes reste négatif (pente de $+0{,}2$\pp{} par doublement de taille, $\rho=0{,}22$, $p=0{,}36$). Seul le coût de la perte d'UniMER diminue avec la taille : $+0{,}5$\pp{} de macro-F1 par doublement ($\rho=0{,}42$, $p=0{,}02$, sur MELD, EmoryNLP et M3ED, écart centré par jeu). Cette tendance repose sur 4 tailles et sur des cellules qui ne sont pas indépendantes (plusieurs poolings par backbone) : c'est une indication, pas une loi. Elle suggère toutefois que plus le modèle est petit, plus la perte d'UniMER lui coûte. L'encodeur XLM-R-large, de taille comparable à Qwen-0,5B, se comporte comme les décodeurs, mais gagne moins à l'attention (11\pp).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figs/fig17_scale.pdf}
+  \caption{Écarts appariés en fonction de la taille du backbone (gelé), avec IC à 95\,\% par bootstrap sur les énoncés du test. Cercles pleins : décodeurs ; carrés vides : XLM-R-large (encodeur). (a) MELD ; (b) EmoryNLP et M3ED, seuls jeux couverts par au moins trois tailles ; (c) coût de la perte d'UniMER en exactitude, par jeu.}
+  \label{fig:scale}
+\end{figure*}
+
+\retenir{Avec un test valide (bootstrap sur les énoncés, correction de Holm), l'attention est le seul composant qui aide significativement les petits modèles. Les prototypes et la perte d'UniMER ne gagnent significativement nulle part. Entre 0,27B et 1,5B, ces conclusions ne changent pas avec la taille ; seul le coût de la perte baisse un peu quand le modèle grandit.}
+
+% ------------------------------------------------------------------
 \section{Conclusions}
 
-\paragraph{Ce que nous avons trouvé.}
+\paragraph{Comment les petits modèles réagissent à UniMER.}
 \begin{enumerate}\setlength\itemsep{0pt}
-  \item \textbf{Le gain des prototypes n'est pas démontré par l'article.} Son ablation compare la meilleure graine à un run unique ; avec la moyenne des graines publiées, le gain sur MELD est nul.
-  \item \textbf{Les prototypes ne font pas mieux qu'une attention ordinaire.} Rien ne relie une tête à sa classe, et, empiriquement, ils ne battent l'attention multi-têtes que dans 1 configuration sur 16, sur 5 backbones et 4 jeux de données. Une seule tête d'attention fait aussi bien. Le vrai gain vient de l'attention elle-même, quelle qu'elle soit.
-  \item \textbf{Le gain ne croît pas avec le déséquilibre}, et le classement de déséquilibre publié est faux pour M3ED.
-  \item \textbf{La perte de l'article sur-corrige le déséquilibre.} Elle ne change pas le macro-F1, coûte 6 à 11\pp{} d'exactitude, et fait s'effondrer un modèle LoRA entraîné une seule époque.
-  \item \textbf{Réponses aux questions du projet.} Q1 : les conclusions sont les mêmes pour Gemma, Qwen et XLM-R. Q2 : la langue du corpus pèse bien plus que le pooling. Q3 : les écarts entre groupes sont faibles et viennent des données.
+  \item \textbf{Q1 -- L'attention les aide, le reste de la recette non.} Remplacer la moyenne des tokens par une attention apporte $+14{,}8$\pp{} de macro-F1, significatif pour les 5 backbones. Les prototypes ne battent significativement l'attention multi-têtes dans aucune des 26 cellules, et une seule tête fait aussi bien. La perte d'UniMER n'apporte aucun gain significatif de macro-F1 et coûte 3 à 11\pp{} d'exactitude ; avec LoRA (Gemma-270M, 1 époque), elle fait s'effondrer le modèle.
+  \item \textbf{Q2 -- Rien de cela ne change entre 0,27B et 1,5B}, sauf le coût de la perte, un peu plus faible pour les plus grands modèles.
+  \item \textbf{Q3 -- La langue compte bien plus que la méthode} : de 14 (akan) à 42 (anglais) de macro-F1, contre 1 à 2 points pour le choix du pooling. Le gain des prototypes ne croît pas avec le déséquilibre, même à 492:1.
+  \item \textbf{Q4 -- Les échecs ont des causes identifiables et des corrections simples} (détail ci-dessous).
+  \item \textbf{Q5 -- Les écarts entre genres et âges sont faibles}, viennent des données plutôt que de l'entraînement, et ne dépendent pas du pooling.
+  \item \textbf{Les chiffres publiés ne démontraient pas le gain des prototypes} : l'ablation compare la meilleure graine à un run unique, et le classement de déséquilibre publié est faux pour M3ED.
+  \item \textbf{Ces défauts ont des causes identifiables, et des corrections simples.} Ancrer chaque tête à sa classe répare les prototypes, sans dépasser l'attention ordinaire. La perte s'effondre à cause du cumul de trois corrections, pas des poids. Son effet sur les classes rares revient pour l'essentiel à un décalage des priors, que l'on peut appliquer après coup, régler sans réentraîner, et qui ne peut pas s'effondrer.
 \end{enumerate}
 
 \paragraph{Pourquoi c'est important.}
@@ -392,10 +523,18 @@ Le résultat principal d'UniMER tient en un écart de 1,4\pp, alors que la varia
 Pour évaluer une nouvelle tête de classification en ERC : (i) rapporter moyenne et écart-type sur au moins 5 graines, y compris pour les ablations ; (ii) choisir checkpoints et graines sur le dev ; (iii) comparer à une tête d'attention unique de même capacité ; (iv) contrôler l'effet de la perte séparément de celui de l'architecture ; (v) rapporter exactitude et distribution des prédictions en plus du macro-F1, pour détecter une sur-correction.
 
 \paragraph{Limites.}
-Nos backbones sont petits (au plus 1,5B paramètres, contre 12B dans l'article), en texte seul, et la plupart de nos expériences les gardent gelés. Il reste possible qu'à 12B avec LoRA et vidéo, les prototypes apportent un gain réel : seule une expérience multi-graines à cette échelle peut trancher. Nos écarts-types reflètent l'initialisation et l'ordre des lots, mais pas la variance d'échantillonnage du test. Les groupes d'âge de M3ED et le test de MELD sont trop petits pour détecter des écarts de quelques points. L'annotation du genre dans MELD doit être vérifiée par un second annotateur.
+\begin{itemize}\setlength\itemsep{0pt}
+  \item \textbf{Portée.} Nos conclusions valent pour des petits modèles (0,27B à 1,5B) en texte seul. Elles ne disent rien d'UniMER à 12B avec vidéo, où les prototypes pourraient apporter un gain réel ; seule une expérience multi-graines à cette échelle peut trancher.
+  \item \textbf{Plage de tailles étroite.} Quatre tailles de décodeurs, toutes en dessous de 2B : la courbe de la \S\ref{sec:scale} ne permet pas d'extrapoler. La tendance du coût de la perte repose sur des cellules non indépendantes.
+  \item \textbf{Backbone gelé.} La grande majorité des runs n'adaptent pas le backbone. Notre seule reproduction LoRA utilise Gemma-270M sur une époque, un régime instable (\S\ref{sec:lora}) ; il manque un LoRA stable à 1B.
+  \item \textbf{Graines.} 3 graines par cellule (5 pour Gemma-270M sur MELD). Le bootstrap sur les énoncés compense en partie, mais 10 graines rendraient les écarts par cellule plus nets.
+  \item \textbf{Correction des priors.} Seul $\tau=1$, fixé \emph{a priori}, est une évaluation propre ; la valeur utile, plus faible, n'est estimée que sur le test, faute de logits de dev enregistrés.
+  \item \textbf{Couverture inégale.} Tous les backbones n'ont pas tourné sur tous les jeux (Qwen-1,5B et XLM-R : MELD seul ; DailyDialog : deux backbones). Les prédictions d'AkaCE ne sont pas redistribuables et sont exclues des tests de la \S\ref{sec:scale}.
+  \item \textbf{Démographie.} Les groupes d'âge de M3ED et le test de MELD sont trop petits pour détecter des écarts de quelques points ; l'annotation du genre dans MELD doit être vérifiée par un second annotateur.
+\end{itemize}
 
-\paragraph{Prochaines étapes.}
-(i) Vérifier ces conclusions avec LoRA sur des backbones plus gros (Gemma-3 4B et 12B, Llama-3.2) sur GPU ; le notebook Colab est prêt. (ii) Faire varier le déséquilibre de façon contrôlée sur un même jeu. (iii) Pour Q3 : validation croisée sur tout MELD, et CREMA-D avec descriptions multimodales générées.
+\paragraph{Suite.}
+Par ordre de priorité : (i) \textbf{élargir la plage de tailles} jusqu'à 3--4B (Qwen2.5-3B, Gemma-3-4B, Llama-3.2-3B), à backbone gelé, ce qui tient sur un GPU de 12\,Go ; (ii) \textbf{un LoRA stable à 1B}, perte d'UniMER contre entropie croisée, 3 graines, plusieurs époques ; (iii) \textbf{enregistrer les logits du dev} et passer à 10 graines, pour régler $\tau$ proprement et resserrer les tests ; (iv) compléter la grille (tous backbones sur tous les jeux) ; (v) tester la recette de la \S\ref{sec:fix} (attention, CE pondérée, correction des priors) sur la tokenisation des langues peu dotées, qui semble limiter les petits modèles bien plus que la méthode.
 
 \section*{Disponibilité}
 Code (\texttt{unimer\_repro/}), prédictions de chaque run (JSON) et script des figures (\texttt{paper/make\_figures.py}) : dossier du projet. Les chiffres de l'article viennent de \citet{qin-anastasiu-2026-unimer}.
