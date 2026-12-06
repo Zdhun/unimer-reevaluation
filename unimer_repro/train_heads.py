@@ -101,7 +101,7 @@ class Split:
         self.off = np.load(d / "offsets.npy")
         feats = torch.from_numpy(np.load(d / "feats.npy"))
         if stats is None:   # standardisation par dimension, estimée sur les tokens du train
-            f = feats[torch.randperm(len(feats))[:200_000]].float()
+            f = feats[torch.randperm(len(feats), generator=torch.Generator().manual_seed(0))[:200_000]].float()   # tirage fixe : indépendant de l'ordre des runs
             stats = (f.mean(0), f.std(0).clamp_min(1e-3))
         self.stats = stats
         self.feats = ((feats.float() - stats[0]) / stats[1]).half().to(device)
@@ -167,6 +167,7 @@ def run(a):
     device = pick_device(a.device)
     t0 = time.time()
     tr, dv, te = load_splits(a.model, a.dataset, device)
+    set_seed(a.seed)   # le chargement (fait une seule fois par backbone × jeu) ne doit pas décaler l'aléa du run
     sel = group_filter(tr.meta, a.train_group)
     if a.train_n and len(sel) > a.train_n:
         sel = np.sort(np.random.default_rng(a.subsample_seed).permutation(sel)[:a.train_n])
