@@ -1,6 +1,13 @@
 # Réévaluation d'UniMER (pooling par prototypes de classe pour la reconnaissance d'émotions)
 
-**Point d'entrée unique : [`UniMER_reevaluation.ipynb`](UniMER_reevaluation.ipynb)** — tout le travail, figures et tableaux recalculés depuis `results/`.
+**Point d'entrée unique : [`UniMER_reevaluation.ipynb`](UniMER_reevaluation.ipynb)** — tout le travail, figures et tableaux recalculés depuis `results/`. Le §0 résume les verdicts et les chiffres clés.
+
+```bash
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/jupyter nbconvert --to notebook --execute --inplace UniMER_reevaluation.ipynb   # < 1 min, CPU
+```
+
+Le notebook s'exécute sur un simple clone, **sans** données ni caches : ce qui en dépend est versionné sous forme agrégée dans `results/public/` (groupes démographiques du test, scores AkaCE sans étiquettes) et `paper/figs/numbers.json`. Pour régénérer ces fichiers : `python analysis/export_public.py`.
 
 - `unimer_repro/` : code (données, poolings, pertes, entraînement LoRA, niveau gelé)
 - `scripts/` : téléchargement/normalisation des données, files d'expériences

@@ -32,7 +32,9 @@ md(r"""
 
 **Comment lire.** Chaque section affiche une figure ou un tableau calculé *directement à partir des fichiers de résultats* (`results/`). Aucun entraînement n'est relancé ici ; les commandes pour tout reproduire sont en annexe.
 
-**Plan.** §1 l'article et sa logique · §2 ce que l'article ne montre pas · §3 reproduction (sous-ensemble CPU) · §4 MELD complet avec LoRA · §5–7 Q1, Q2, Q3 avec backbones gelés · §8 conclusions et suite.
+**Exécution.** Le notebook tourne sur un simple clone du dépôt (`pip install -r requirements.txt`, puis *Run All*, moins d'une minute sur CPU), **sans** les jeux de données ni les caches de features : les quelques informations qui en dépendent (effectifs M3ED, groupes démographiques du test, scores AkaCE non redistribuables) sont versionnées sous forme agrégée dans `results/public/` et `paper/figs/numbers.json`.
+
+**Plan.** §0 résultats en un coup d'œil · §1 l'article et sa logique · §2 ce que l'article ne montre pas · §3 reproduction (sous-ensemble CPU) · §4 MELD complet avec LoRA · §5–7 Q1, Q2, Q3 avec backbones gelés · §8 conclusions et suite.
 """)
 
 code(r"""
@@ -51,6 +53,47 @@ import make_figures as mf          # figures du papier intermédiaire, recalcul�
 mf.save = lambda fig, name: (display(fig), plt.close(fig))   # affichage dans le notebook au lieu d'un fichier
 pd.set_option("display.precision", 1)
 """)
+
+md(r"""
+## 0. Résultats en un coup d'œil
+
+| Affirmation de l'article ou question du projet | Ce que nous avons fait | Verdict | § |
+|---|---|---|---|
+| **A1** — Les prototypes améliorent le pooling (+1,4 pp sur MELD) | Moyenne des 5 graines publiées ; LoRA sur 5 graines ; 16 configurations à backbone gelé | **Non établi.** Gain nul sur la moyenne publiée ; prototypes < multi-têtes dans 15 cas sur 16 ; une seule tête suffit | 2, 4, 5 |
+| **A2** — Le gain croît avec le déséquilibre | Recomptage de M3ED ; 4 jeux de 4,5:1 à 25:1 | **Non.** M3ED est à 25:1 (et non 11:1) ; l'écart ne suit pas le ratio | 2, 6 |
+| **A3** — La perte protège les classes rares | Même tête, perte de l'article contre entropie croisée et *logit adjustment* | **Sur-correction.** Macro-F1 inchangé, exactitude en forte baisse ; effondrement avec LoRA | 4.1, 5.1 |
+| F1 de *fear* 39,6 et *disgust* 48,1 sur MELD | LoRA, Gemma-3-270M, texte seul | **Non reproduit** (≈ 4), mais non concluant : modèle 44 fois plus petit, sans vidéo | 4 |
+| **Q1** — Autres backbones que Gemma | Gemma 270M / 1B, Qwen 0,5B / 1,5B, XLM-R-large | **Mêmes conclusions** pour les cinq ; la taille aide un peu (+2 à +4 pp) | 5 |
+| **Q2** — Autres jeux de données | EmoryNLP (en), M3ED (zh), AkaCE (akan) | **Aucun gain des prototypes** ; la langue domine (macro-F1 de 14 à 42) | 6 |
+| **Q3** — Groupes démographiques | Genre (MELD, M3ED), âge (M3ED) ; entraînement par groupe | **Écarts faibles**, venant des données, indépendants du pooling | 7 |
+
+Les chiffres clés ci-dessous sont **recalculés à chaque exécution** à partir de `results/`.
+""")
+code(r"""
+from scipy.stats import binomtest
+ts, df, full = mf.tier_a()                       # tous les runs à backbone gelé (§5–7)
+_pm = ts.paired(full, "prototype", "multihead"); _pm = _pm[_pm.loss.isin(["unimer", "ce"])]
+_am = pd.concat([ts.paired(full, "multihead", "mean"), ts.paired(full, "prototype", "mean")])
+_k = int((_pm.delta > 0).sum())
+_g = full[(full.dataset == "meld") & full.loss.isin(["unimer", "ce"])]
+_m = _g.groupby(["model", "loss"]).acc.mean().unstack() * 100
+_mm = _g.groupby(["model", "loss"]).mf1.mean().unstack() * 100
+_dacc, _dmf1 = _m["unimer"] - _m["ce"], _mm["unimer"] - _mm["ce"]
+_lora = sum(1 for _ in (ROOT / "results/meld_full").glob("ep1*_meld_*.json"))
+_n_cpu = sum(1 for _ in (ROOT / "results/cpu_repro").glob("*/*_s*.json"))
+fr = lambda x, f: format(x, f).replace(".", ",").replace("-", "−")   # format français
+kpi = "\n".join([
+    "| Indicateur | Valeur |", "|---|---|",
+    f"| Runs analysés | **{len(df)}** têtes à backbone gelé · **{_lora}** runs LoRA sur MELD complet · **{_n_cpu}** runs sur le sous-ensemble CPU |",
+    f"| Couverture | **{full.model.nunique()}** backbones · **{full.dataset.nunique()}** jeux de données · **{full['pool'].nunique()}** poolings · **{full['loss'].nunique()}** pertes |",
+    f"| Prototypes > multi-têtes | **{_k} / {len(_pm)}** configurations (écart moyen **{fr(_pm.delta.mean(), '+.1f')} pp**, test des signes p = {fr(binomtest(_k, len(_pm)).pvalue, '.4f')}) |",
+    f"| Gain de l'attention sur la moyenne des tokens | **{fr(_am.delta.min(), '+.0f')} à {fr(_am.delta.max(), '+.0f')} pp** de macro-F1 |",
+    f"| Perte UniMER vs entropie croisée (MELD) | macro-F1 **{fr(_dmf1.min(), '+.1f')} à {fr(_dmf1.max(), '+.1f')} pp**, exactitude **{fr(_dacc.min(), '+.0f')} à {fr(_dacc.max(), '+.0f')} pp** |",
+])
+display(Markdown(kpi))
+""")
+md("**Figure clé.** Pour chaque couple (jeu, backbone) et chaque perte, écart apparié par graine entre prototypes et multi-têtes. Presque tous les points sont à gauche de zéro : les prototypes n'apportent rien.")
+code("mf.fig_forest(ts, full)")
 
 md(r"""
 ## 1. UniMER en bref
@@ -133,6 +176,7 @@ if (L["perte"] == "entropie croisée").any():
 else:
     print("Runs LoRA avec entropie croisée pas encore disponibles.")
 """)
+code("mf.fig_lora_ce()")
 md(r"""
 **Lecture.**
 - **L'effondrement vient bien de la perte de l'article.** Avec l'entropie croisée, l'exactitude remonte de 24–27 % à 55–61 % (au-dessus de « toujours neutral »), le macro-F1 gagne 6 à 15 points, et *disgust* n'est plus sur-prédit.
@@ -164,10 +208,7 @@ md(r"""
 Sélection : 20 époques maximum, arrêt anticipé sur le macro-F1 du **dev** (patience 4), 5 graines. Le macro-F1 est calculé sur les classes présentes dans le jeu (5 pour EmoryNLP).
 """)
 code(r"""
-import tierA_summary as ts
-df = ts.load()
-df = pd.concat([df.reset_index(drop=True), ts.rare_share(df).reset_index(drop=True)], axis=1)
-full = df[(df.group == "all") & (df.n == "full")]
+ts, df, full = mf.tier_a()   # déjà chargé au §0 ; rechargé pour que la section soit autonome
 print(f"{len(df)} runs disponibles ; {full.groupby(['model','dataset']).ngroups} couples (backbone, jeu).")
 SIZE = {"gemma-3-270m-it": 0.27, "Qwen2.5-0.5B-Instruct": 0.5, "xlm-roberta-large": 0.56, "gemma-3-1b-it": 1.0,
         "Llama-3.2-1B-Instruct": 1.2, "Qwen2.5-1.5B-Instruct": 1.5, "Qwen2.5-3B-Instruct": 3.1, "Llama-3.2-3B-Instruct": 3.2, "gemma-3-4b-it": 4.3}
@@ -185,7 +226,7 @@ plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False, "axes
 md(r"""
 ## 5. Q1 — D'autres LLM que Gemma (MELD, mêmes métriques)
 
-Neuf backbones : Gemma-3 (270M, 1B, 4B), Qwen2.5 (0,5B, 1,5B, 3B), Llama-3.2 (1B, 3B) et un encodeur multilingue (XLM-RoBERTa-large) comme référence non-LLM.
+Cinq backbones : Gemma-3 (270M, 1B), Qwen2.5 (0,5B, 1,5B) et un encodeur multilingue (XLM-RoBERTa-large) comme référence non-LLM. Les backbones plus gros (Gemma-3-4B, Qwen2.5-3B, Llama-3.2) sont prévus dans `colab/UniMER_colab.ipynb` mais n'ont pas encore été exécutés ; leurs résultats, une fois déposés dans `results/tierA/`, apparaîtront automatiquement dans ces figures.
 """)
 code(r"""
 def q1_plot(data, loss, ax, pools=("mean", "multihead", "prototype")):
@@ -237,7 +278,7 @@ print(f"Prototypes > multi-têtes dans {k}/{len(e)} cellules ; écart moyen {e.d
 md(r"""
 **Réponse à Q1.** Sur MELD, avec 5 backbones (deux familles de LLM, Gemma et Qwen, de 270M à 1,5B, plus un encodeur XLM-R) :
 
-1. **L'attention est ce qui compte, pas les prototypes.** Toute tête d'attention gagne 8 à 17 points de mF1 sur la moyenne des tokens. Mais les prototypes font **moins bien** que la simple attention multi-têtes dans presque toutes les configurations (écart moyen d'environ −1,3 point ; voir le test global ci-dessus, qui inclut aussi les autres jeux).
+1. **L'attention est ce qui compte, pas les prototypes.** Toute tête d'attention gagne 8 à 19 points de mF1 sur la moyenne des tokens. Mais les prototypes font **moins bien** que la simple attention multi-têtes dans presque toutes les configurations (écart moyen d'environ −1,3 point ; voir le test global ci-dessus, qui inclut aussi les autres jeux).
 2. **Le résultat ne dépend pas de Gemma.** Le classement des poolings est le même pour Gemma, Qwen et XLM-R. La taille aide modestement (Gemma-1B et Qwen-1,5B dépassent de 2 à 4 points les modèles de 270M et 0,5B). Les LLM décodeurs dépassent l'encodeur XLM-R de même taille avec l'attention, mais pas avec la moyenne.
 3. **Pourquoi ?** Rien n'ancre la requête $p_k$ à la classe $k$ (§1) : les « prototypes » sont 7 têtes concaténées, qui ajoutent ~2 M de paramètres au MLP. Sur ~10 000 exemples, cette capacité supplémentaire n'apporte rien et surajuste légèrement.
 """)
@@ -254,8 +295,9 @@ if len(g):
     display(t.unstack("loss").loc[:, ["mF1", "acc", "pred_neutral"]])
     print("Vraie part de neutral dans le test MELD : 48,1 % ; fear+disgust : 4,5 %")
 """)
+code("mf.fig_loss(full)   # têtes multi-têtes et prototypes, MELD")
 md(r"""
-**Lecture.** La perte de l'article ne change presque pas le macro-F1 (±1 point selon le backbone), mais elle **coûte 9 à 15 points d'exactitude** sur tous les backbones (moyenne sur les trois poolings). Elle fait tomber la part de prédictions *neutral* à 26–32 %, alors que 48 % des énoncés sont neutres (entropie croisée : 54–57 %). Le *logit adjustment* (`la`, Gemma-1B) fait aussi bien en mF1 sans perdre d'exactitude. La pondération par nombre effectif et le terme KL sur-corrigent donc le déséquilibre.
+**Lecture.** La perte de l'article ne change presque pas le macro-F1 (±1 point selon le backbone), mais elle **coûte 10 à 14 points d'exactitude** sur tous les backbones (moyenne sur les trois poolings). Elle fait tomber la part de prédictions *neutral* à 27–32 %, alors que 48 % des énoncés sont neutres (entropie croisée : 54–58 %). Le *logit adjustment* (`la`, Gemma-1B) fait aussi bien en mF1 sans perdre d'exactitude. La pondération par nombre effectif et le terme KL sur-corrigent donc le déséquilibre.
 """)
 
 md(r"""
@@ -270,7 +312,10 @@ md(r"""
 | DailyDialog | EN | dialogues écrits | 492:1 | déséquilibre extrême ; train limité à 20 000 énoncés |
 
 Hypothèse : si les prototypes servent vraiment les classes rares, leur gain devrait **croître avec le déséquilibre**.
+
+*DailyDialog* : les features sont extraites, mais la grille n'a pas été lancée faute de temps ; ce jeu n'apparaît donc pas dans les résultats ci-dessous.
 """)
+code("mf.fig_q2(full)")
 code(r"""
 IMB = {"meld": 18.0, "m3ed": 25.4, "emorynlp": 4.5, "akace": 22.2, "dailydialog": 491.8}
 if len(full):
@@ -306,6 +351,7 @@ Deux analyses complémentaires :
 **Puissance statistique.** Sur MELD, avec ~1 300 énoncés par genre dans le test, l'écart minimal détectable est d'environ 8,5 pp de mF1 ; M3ED (≈ 2 000 par genre) est mieux adapté.
 """)
 code("mf.fig_demographics()")
+code("mf.fig_q3(ts, df)")
 code(r"""
 ph = ts.q3_posthoc(df)
 if len(ph):
@@ -337,11 +383,11 @@ md(r"""
 **Établi à ce stade (petits modèles, backbone gelé, 3 à 5 graines)**
 1. **Le pooling par prototypes n'apporte rien** par rapport à une attention multi-têtes standard. Le résultat est le même pour 5 backbones et 4 jeux de données, et les prototypes sont plus souvent légèrement en dessous (test des signes ci-dessus). L'ablation de l'article, sur une seule graine, ne permettait pas de voir ça.
 2. **Ce n'est pas propre à Gemma (Q1)** : mêmes conclusions pour Qwen et XLM-R. La taille du backbone aide un peu ; le pooling, non.
-3. **La perte anti-déséquilibre de l'article sur-corrige** : mF1 inchangé, mais −10 à −15 points d'exactitude, et le modèle prédit trop les classes rares. Un *logit adjustment* fait aussi bien sans ce coût.
+3. **La perte anti-déséquilibre de l'article sur-corrige** : mF1 inchangé, mais −10 à −14 points d'exactitude sur MELD (−8 sur M3ED, −16 sur AkaCE), et le modèle prédit trop les classes rares. Un *logit adjustment* fait aussi bien sans ce coût.
 4. **Changer de jeu de données (Q2)** fait varier les scores de 15 à 41 de mF1, surtout selon la langue, mais ne fait apparaître aucun gain des prototypes, même sur les jeux très déséquilibrés.
 5. **Groupes démographiques (Q3)** : léger désavantage pour les énoncés d'hommes dans MELD (non significatif à cette taille), rien sur le genre dans M3ED, et des groupes d'âge trop petits pour conclure. Entraîner sur un seul groupe ne crée pas d'avantage pour ce groupe.
 
-**Limites** : backbones gelés et petits (≤ 1,5B, contre 12B dans l'article), texte seul, 3 graines pour la plupart des cellules.
+**Limites** : backbones gelés et petits (≤ 1,5B, contre 12B dans l'article), texte seul, 3 graines pour la plupart des cellules. Q2 et Q3 reposent sur un seul backbone (Gemma-3-1B).
 
 **Suite**
 - Confirmer avec LoRA et de plus gros backbones (Gemma-3-4B/12B) sur GPU : le notebook `colab/UniMER_colab.ipynb` est prêt.

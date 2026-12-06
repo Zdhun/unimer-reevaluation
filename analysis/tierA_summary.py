@@ -19,6 +19,7 @@ from unimer_repro.train_heads import meld_gender  # noqa: E402
 
 RES = ROOT / "results" / "tierA"
 CACHE = ROOT / "cache" / "features"
+PUBLIC = ROOT / "results" / "public"   # fichiers légers versionnés (cf. analysis/export_public.py)
 PAT = re.compile(r"(?P<pool>[a-z]+)_(?P<loss>[a-z]+)(?:_(?P<group>speaker_[a-z]+-[a-z]+))?(?:_n(?P<n>\d+)-(?P<ss>\d))?_s(?P<seed>\d+)$")
 
 
@@ -26,7 +27,9 @@ def mf1(y, p, labels):
     return f1_score(y, p, labels=labels, average="macro", zero_division=0)
 
 
-def load():
+def load(public=True):
+    """Charge tous les runs. Si `public`, complète avec les scores agrégés de results/public/akace_runs.csv
+    quand les prédictions AkaCE (non redistribuables) sont absentes."""
     rows = []
     for f in RES.glob("*/*/*.json"):
         m = PAT.match(f.stem)
@@ -41,6 +44,12 @@ def load():
                      "wf1": r["wf1"], "dev_mf1": r["dev_mf1"], "best_ep": r["best_ep"],
                      "params": r["head_params"], "y": y, "p": p, "present": present})
     df = pd.DataFrame(rows)
+    pub = PUBLIC / "akace_runs.csv"
+    if public and pub.exists() and not (df["dataset"] == "akace").any():
+        ak = pd.read_csv(pub, dtype={"n": str, "ss": str, "group": str})
+        ak = ak.rename(columns={"pred_neutral": "pub_pred_neutral", "pred_rare": "pub_pred_rare"})
+        ak["y"] = ak["p"] = ak["present"] = None
+        df = pd.concat([df, ak], ignore_index=True)
     df["group"] = df["group"].fillna("all")
     df["n"] = df["n"].fillna("full")
     return df
@@ -68,12 +77,19 @@ def paired(df, a, b, keys=("model", "dataset", "loss")):
 def rare_share(df):
     """Part des prédictions sur fear+disgust contre leur part réelle (diagnostic d'effondrement)."""
     rare = [LABELS.index("fear"), LABELS.index("disgust")]
-    return df.apply(lambda r: pd.Series({"pred_rare": np.isin(r["p"], rare).mean(),
-                                         "true_rare": np.isin(r["y"], rare).mean(),
-                                         "pred_neutral": (r["p"] == 0).mean()}), axis=1)
+    def one(r):
+        if r["p"] is None:   # AkaCE public : seules les parts prédites sont connues
+            return pd.Series({"pred_rare": r["pub_pred_rare"], "true_rare": np.nan, "pred_neutral": r["pub_pred_neutral"]})
+        return pd.Series({"pred_rare": np.isin(r["p"], rare).mean(),
+                          "true_rare": np.isin(r["y"], rare).mean(),
+                          "pred_neutral": (r["p"] == 0).mean()})
+    return df.apply(one, axis=1)
 
 
 def group_meta(model, dataset):
+    src = CACHE / model / dataset / "test" / "meta.jsonl"
+    if not src.exists():   # sans cache : groupes exportés (identiques pour tous les backbones)
+        return pd.read_csv(PUBLIC / f"test_groups_{dataset}.csv")
     meta = [json.loads(line) for line in open(CACHE / model / dataset / "test" / "meta.jsonl", encoding="utf-8")]
     if dataset == "meld":
         g = meld_gender()

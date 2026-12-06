@@ -103,6 +103,8 @@ def fig_imbalance():
             r = json.loads(line)
             if r.get("label"):
                 cnt[r["label"]] += 1
+    if not cnt:   # données non redistribuées absentes : effectifs déjà comptés et versionnés
+        cnt = Counter(json.load(open(ROOT / "paper/figs/numbers.json"))["m3ed_counts"])
     order = sorted(paper, key=lambda k: -paper[k])
     x = np.arange(len(order))
     fig, axes = plt.subplots(1, 2, figsize=(COL2, 1.9), gridspec_kw=dict(width_ratios=[1.7, 1]))
