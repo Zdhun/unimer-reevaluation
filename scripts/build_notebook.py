@@ -20,21 +20,21 @@ def code(s):
 
 
 md(r"""
-# Réévaluation d'UniMER : est-ce que le pooling par prototypes de classe tient ?
+# Les petits modèles de langue face à UniMER : reconnaissance d'émotions en texte seul
 
-**Objet.** UniMER (Qin & Anastasiu, EMNLP 2026) classe les émotions dans des dialogues avec un LLM gelé (Gemma-3-12B) adapté par LoRA, un *pooling par prototypes de classe* et une perte anti-déséquilibre. Ce notebook rassemble tout notre travail et répond à trois questions :
+UniMER (Qin & Anastasiu, EMNLP 2026) reconnaît les émotions dans des dialogues avec un grand modèle de langue (Gemma-3-12B, texte et vidéo), adapté par LoRA, auquel il ajoute un **pooling par prototypes de classe** et une **perte contre le déséquilibre des classes**.
 
-| | Question | Où |
+**Notre question :** que vaut cette recette avec des **petits modèles de langue** (0,27B à 1,5B paramètres) en **texte seul** ? Nous la testons sur 5 modèles, 5 jeux de données et 3 questions :
+
+| | Question | § |
 |---|---|---|
-| **Q1** | Le résultat tient-il avec d'autres LLM que Gemma (même jeu, mêmes métriques) ? Pourquoi ? | §5 |
-| **Q2** | Le pipeline se généralise-t-il à d'autres jeux d'émotions (anglais, chinois, akan) ? | §6 |
-| **Q3** | Les performances dépendent-elles du groupe démographique du locuteur (genre, âge) ? | §7 |
+| **Q1** | Le résultat tient-il avec d'autres modèles que Gemma ? | 5 |
+| **Q2** | Se généralise-t-il à d'autres jeux d'émotions (anglais, chinois, akan) ? | 6 |
+| **Q3** | Les performances dépendent-elles du genre ou de l'âge du locuteur ? | 7 |
 
-**Comment lire.** Chaque section affiche une figure ou un tableau calculé *directement à partir des fichiers de résultats* (`results/`). Aucun entraînement n'est relancé ici ; les commandes pour tout reproduire sont en annexe.
+Le §0 résume tous les résultats. Le §9 approfondit : d'où viennent les échecs de la recette, et comment les corriger. Le §10 conclut.
 
-**Exécution.** Le notebook tourne sur un simple clone du dépôt (`pip install -r requirements.txt`, puis *Run All*, moins d'une minute sur CPU), **sans** les jeux de données ni les caches de features : les quelques informations qui en dépendent (effectifs M3ED, groupes démographiques du test, scores AkaCE non redistribuables) sont versionnées sous forme agrégée dans `results/public/` et `paper/figs/numbers.json`.
-
-**Plan.** §0 résultats en un coup d'œil · §1 l'article et sa logique · §2 ce que l'article ne montre pas · §3 reproduction (sous-ensemble CPU) · §4 MELD complet avec LoRA · §5–7 Q1, Q2, Q3 avec backbones gelés · §9 questions complémentaires · §10 conclusions et suite.
+Toutes les figures sont recalculées à partir des résultats enregistrés dans `results/` : le notebook s'exécute en moins d'une minute sur CPU, sans les données. Les commandes pour relancer les entraînements sont en annexe.
 """)
 
 code(r"""
@@ -73,6 +73,10 @@ md(r"""
 | **Q5** — Les prototypes aident-ils les classes rares ? | F1 de *fear* et *disgust* ; bootstrap du test | **Non** : ils font *moins* bien que les multi-têtes sur ces classes ; aucun IC en leur faveur | 9.2, 9.3 |
 | **Q6** — À capacité égale, les prototypes rattrapent-ils les multi-têtes ? | Multi-têtes avec MLP 1024 (même nombre de paramètres), 5 backbones | **Non** (3 cas sur 10) ; la capacité en plus n'aide aucune des deux têtes | 9.6 |
 | **Q7** — La perte d'UniMER rend-elle les probabilités plus fiables ? | Calibration (ECE, diagrammes de fiabilité) à partir des logits de test, 4 jeux | **Oui sur M3ED et EmoryNLP** (ECE −12 à −16 points), **excessif sur MELD** (modèle trop peu confiant), effondrement sur DailyDialog | 9.8 |
+| **Q8** — La perte d'UniMER fait-elle plus qu'un décalage des priors ? | *Logit adjustment* post-hoc (τ = 1) sur les logits de test des têtes CE, sans réentraînement | **Non** : même compromis que la perte (22 cellules sur 39), sans effondrement sur DailyDialog ; τ = 1 corrige trop, la correction utile est plus faible | 9.9 |
+| **Q9** — Les conclusions tiennent-elles avec un test valide, et changent-elles avec la taille ? | Bootstrap sur les énoncés du test (10 000 tirages), Holm sur 94 écarts ; écarts en fonction de la taille | **Oui** : attention 10/10 significatifs ; prototypes et perte : aucun gain significatif ; rien ne change entre 0,27B et 1,5B, sauf le coût de la perte, un peu plus faible pour les grands modèles | 9.10 |
+| **Q10** — Avec τ réglé honnêtement, la correction après coup bat-elle la perte d'UniMER ? | τ choisi sur une moitié du test, évalué sur l'autre (20 découpages × 2 sens) | **Oui** : bat la CE dans 36 cellules sur 39 (+1,0 pp) et la perte d'UniMER dans 35 sur 39 (+3,6 pp), avec moins de perte d'exactitude ; τ ≈ 0,5 partout | 9.11 |
+| **Q11** — Comment améliorer un petit modèle à moindre coût ? | Ensembles de graines (même backbone gelé) et de backbones, à partir des logits enregistrés | **Graines : +1,6 pp, presque gratuit** (83 cellules sur 85) ; backbones : peu rentable, le choix du backbone compte plus | 9.12 |
 
 Les chiffres clés ci-dessous sont **recalculés à chaque exécution** à partir de `results/`.
 """)
@@ -195,7 +199,7 @@ md(r"""
 md(r"""
 ## 5–7. Grille à backbone gelé : Q1, Q2, Q3
 
-**Pourquoi un backbone gelé.** Le LoRA à 1 époque sur Mac est instable (§4) et coûte ~10 min par run. Pour répondre aux trois questions avec plusieurs graines, nous extrayons **une fois** les états cachés de la dernière couche de chaque backbone (contexte de 5 énoncés, 128 tokens, troncature à gauche), puis nous entraînons dessus uniquement la tête (pooling + classifieur). Une tête s'entraîne en moins d'une minute, ce qui permet ~1 700 runs. Ce protocole isole exactement ce que l'article revendique : l'effet du **pooling** et de la **perte**, à représentation fixée. Le LoRA reste à confirmer sur GPU.
+**Pourquoi un backbone gelé.** Le LoRA est instable et coûteux (§4). Pour pouvoir multiplier les graines, nous extrayons **une fois** les états cachés de la dernière couche de chaque backbone (contexte de 5 énoncés, 128 tokens, troncature à gauche), puis nous entraînons dessus uniquement la tête (pooling + classifieur). Une tête s'entraîne en moins d'une minute, ce qui permet ~1 700 runs. Ce protocole isole exactement ce que l'article revendique : l'effet du **pooling** et de la **perte**, à représentation fixée.
 
 | Pooling | Description | Params (d = 1152) |
 |---|---|---|
@@ -216,7 +220,7 @@ md(r"""
 Sélection : 20 époques maximum, arrêt anticipé sur le macro-F1 du **dev** (patience 4), 5 graines. Le macro-F1 est calculé sur les classes présentes dans le jeu (5 pour EmoryNLP).
 """)
 code(r"""
-ts, df, full = mf.tier_a()   # déjà chargé au §0 ; rechargé pour que la section soit autonome
+ts, df, full = mf.tier_a()
 print(f"{len(df)} runs disponibles ; {full.groupby(['model','dataset']).ngroups} couples (backbone, jeu).")
 SIZE = {"gemma-3-270m-it": 0.27, "Qwen2.5-0.5B-Instruct": 0.5, "xlm-roberta-large": 0.56, "gemma-3-1b-it": 1.0,
         "Llama-3.2-1B-Instruct": 1.2, "Qwen2.5-1.5B-Instruct": 1.5, "Qwen2.5-3B-Instruct": 3.1, "Llama-3.2-3B-Instruct": 3.2, "gemma-3-4b-it": 4.3}
@@ -234,7 +238,7 @@ plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False, "axes
 md(r"""
 ## 5. Q1 — D'autres LLM que Gemma (MELD, mêmes métriques)
 
-Cinq backbones : Gemma-3 (270M, 1B), Qwen2.5 (0,5B, 1,5B) et un encodeur multilingue (XLM-RoBERTa-large) comme référence non-LLM. Les backbones plus gros (Gemma-3-4B, Qwen2.5-3B, Llama-3.2) sont prévus dans `colab/UniMER_colab.ipynb` mais n'ont pas encore été exécutés ; leurs résultats, une fois déposés dans `results/tierA/`, apparaîtront automatiquement dans ces figures.
+Cinq backbones : Gemma-3 (270M, 1B), Qwen2.5 (0,5B, 1,5B) et un encodeur multilingue (XLM-RoBERTa-large) comme référence non-LLM.
 """)
 code(r"""
 def q1_plot(data, loss, ax, pools=("mean", "multihead", "prototype")):
@@ -400,20 +404,24 @@ md(r"""
 
 
 md(r"""
-## 9. Questions complémentaires
+## 9. Approfondissements
 
-Quatre questions de plus, pour tester l'explication du §1 et la solidité statistique de nos conclusions :
+Pour aller plus loin : pourquoi les prototypes et la perte n'aident pas, si nos conclusions sont statistiquement solides, et comment faire mieux.
 
-| | Question | Coût |
-|---|---|---|
-| **9.1** | Si l'on **ancre vraiment** chaque tête à sa classe (la tête *k* produit seule le logit *k*), l'idée des prototypes fonctionne-t-elle ? | 30 runs |
-| **9.2** | Les prototypes aident-ils au moins les **classes rares** (*fear*, *disgust*), leur raison d'être ? | prédictions existantes |
-| **9.3** | Nos écarts sont-ils plus grands que l'**incertitude due au jeu de test** (bootstrap) ? | prédictions existantes |
-| **9.4** | Q2 tient-il avec **d'autres backbones**, et sur un corpus **extrêmement déséquilibré** (DailyDialog, 492:1) ? | 96 runs |
-| **9.5** | Peut-on **réparer la perte** là où elle s'effondre (DailyDialog) ? Quelle composante est en cause ? | 24 runs |
-| **9.6** | À **capacité égale**, les prototypes rattrapent-ils les multi-têtes ? | 30 runs |
-| **9.7** | Les écarts démographiques (Q3) tiennent-ils sur **plusieurs backbones**, et face à un bootstrap **par locuteur** ? | prédictions existantes |
-| **9.8** | La perte d'UniMER rend-elle les probabilités du modèle **mieux ou moins bien calibrées** ? | logits existants |
+| | Question |
+|---|---|
+| **9.1** | Si l'on **ancre vraiment** chaque tête à sa classe (la tête *k* produit seule le logit *k*), l'idée des prototypes fonctionne-t-elle ? |
+| **9.2** | Les prototypes aident-ils au moins les **classes rares** (*fear*, *disgust*), leur raison d'être ? |
+| **9.3** | Nos écarts sont-ils plus grands que l'**incertitude due au jeu de test** (bootstrap) ? |
+| **9.4** | Q2 tient-il avec **d'autres backbones**, et sur un corpus **extrêmement déséquilibré** (DailyDialog, 492:1) ? |
+| **9.5** | Peut-on **réparer la perte** là où elle s'effondre (DailyDialog) ? Quelle composante est en cause ? |
+| **9.6** | À **capacité égale**, les prototypes rattrapent-ils les multi-têtes ? |
+| **9.7** | Les écarts démographiques (Q3) tiennent-ils sur **plusieurs backbones**, et face à un bootstrap **par locuteur** ? |
+| **9.8** | La perte d'UniMER rend-elle les probabilités du modèle **mieux ou moins bien calibrées** ? |
+| **9.9** | La perte d'UniMER fait-elle autre chose qu'**un décalage des priors**, que l'on pourrait appliquer après coup ? |
+| **9.10** | Nos conclusions tiennent-elles avec un **test sur les énoncés** et une correction pour comparaisons multiples ? Changent-elles avec la **taille** du modèle ? |
+| **9.11** | La correction après coup tient-elle avec **τ réglé sans regarder les énoncés évalués** ? |
+| **9.12** | Des **ensembles** (de graines, de backbones) améliorent-ils un petit modèle à moindre coût ? |
 """)
 
 md("### 9.1 Prototypes réellement ancrés")
@@ -500,7 +508,7 @@ _r = BS.assign(sig_multi=BS.ci_hi < 0, sig_proto=BS.ci_lo > 0).groupby("dataset"
 display(_r)
 """)
 md(r"""
-**Lecture.** Pour une configuration prise isolément, l'écart est souvent compatible avec 0 : le test de MELD est trop petit pour trancher sur une seule cellule. Mais **aucun intervalle n'est en faveur des prototypes**, et ceux qui excluent 0 vont tous dans le sens des multi-têtes. C'est l'accumulation de cellules (test des signes du §0) qui rend la conclusion solide, et non une cellule particulière. (Sur un clone public, AkaCE n'apparaît pas ici : ses prédictions ne sont pas redistribuables.)
+**Lecture.** Pour une configuration prise isolément, l'écart est souvent compatible avec 0 : le test de MELD est trop petit pour trancher sur une seule cellule. Mais **aucun intervalle n'est en faveur des prototypes**, et ceux qui excluent 0 vont tous dans le sens des multi-têtes. C'est l'accumulation de cellules (test des signes du §0) qui rend la conclusion solide, et non une cellule particulière.
 """)
 
 md("### 9.4 Q2 élargi : trois backbones, et DailyDialog (492:1)")
@@ -713,21 +721,180 @@ md(r"""
 """)
 
 md(r"""
+### 9.9 La perte d'UniMER n'est-elle qu'un décalage des priors ?
+
+Si la perte sert surtout à déplacer les décisions vers les classes rares, une correction **après coup** devrait faire à peu près la même chose. On le vérifie **sans réentraîner** : sur les logits de test enregistrés de chaque tête entraînée en entropie croisée, on applique le *logit adjustment* post-hoc (Menon et al., 2021) : $\hat y = \arg\max_k\ \ell_k - \tau \log \pi_k$, avec $\pi$ les fréquences du train et **τ = 1 fixé a priori** (aucun réglage sur le test). La courbe en τ n'est qu'une analyse de sensibilité.
+
+Calcul : `analysis/posthoc_la.py` (≈ 1 min, CPU). Le notebook relit ses tableaux et ne le relance que s'ils manquent. AkaCE est exclu (logits non redistribuables).
+""")
+code(r"""
+import posthoc_la
+if not (TAB / "posthoc_la_cells.csv").exists():
+    posthoc_la.main()
+PR = pd.read_csv(TAB / "posthoc_la_runs.csv"); PC = pd.read_csv(TAB / "posthoc_la_cells.csv"); PT = pd.read_csv(TAB / "posthoc_la_tau.csv")
+v = PR[((PR.loss == "ce") | ((PR.loss == "unimer") & (PR.tau == 0)))].copy()
+v["variante"] = np.where(v.loss == "unimer", "perte UniMER", np.where(v.tau == 1, "CE + correction après coup (τ = 1)", "CE"))
+t = v.groupby(["dataset", "variante"])[["mf1", "acc", "f1_fear", "f1_disgust", "pred_neutral"]].mean().round(1)
+t.columns = ["macro-F1", "exactitude", "F1 fear", "F1 disgust", "% prédit neutral"]
+display(Markdown("**Moyenne sur backbones, poolings et graines (%) :**")); display(t)
+s = PC.groupby("comparaison", sort=False).agg(cellules=("delta_mf1", "size"), gagnées=("delta_mf1", lambda x: int((x > 0).sum())),
+    Δ_mF1_pp=("delta_mf1", "mean"), Δ_exactitude_pp=("delta_acc", "mean"),
+    IC_favorable=("ic_bas", lambda x: int((x > 0).sum())), IC_défavorable=("ic_haut", lambda x: int((x < 0).sum()))).round(2)
+display(Markdown("**Comparaisons appariées (même backbone, pooling, graine) ; IC à 95 % par bootstrap sur les énoncés du test :**")); display(s)
+display(Markdown("**Sensibilité à τ (têtes CE, macro-F1 moyen, calculé sur le test : indicatif) :**"))
+_pt = PT.pivot(index="tau", columns="dataset", values="mf1").round(1)
+_pt.index = [fr(t, ".2f") for t in _pt.index]; _pt.index.name = "τ"
+display(_pt)
+display(Image(str(ROOT / "paper/figs/fig16_posthoc_la.png"), width=900))
+""")
+md(r"""
+**Lecture.**
+- **La correction après coup fait jeu égal avec la perte d'UniMER** (22 cellules sur 39 ; +0,8 pp de macro-F1 et +6 pp d'exactitude en moyenne). Sur MELD, les deux produisent le même compromis : F1 de *fear* de 9,2 contre 8,1, part de *neutral* prédite de 28 contre 30 % (vraie part : 48 %). L'essentiel de ce que fait la perte est donc un **décalage des priors**.
+- **Différence décisive : une correction après coup ne peut pas faire s'effondrer l'entraînement.** Sur DailyDialog, elle garde 36 de macro-F1 et 74 % d'exactitude, là où la perte d'UniMER tombe à 15 et 1,7 %.
+- **Mais τ = 1 corrige trop**, comme la perte : sur MELD, il coûte 3 pp de macro-F1 par rapport à l'entropie croisée seule. La correction utile est plus faible (τ ≈ 0,25 à 0,5 : +0,3 à +3,5 pp selon le jeu). Cette valeur n'est estimée que **sur le test** : pour la régler proprement, il faut enregistrer les logits du dev (à faire).
+""")
+
+md(r"""
+### 9.10 Tests sur les énoncés du test, et effet de la taille
+
+**Pourquoi.** Avec 3 graines, un test de Wilcoxon sur les graines ne peut jamais descendre sous p = 0,25 : aucun écart ne peut y être significatif. On teste donc chaque écart par **bootstrap apparié sur les énoncés du test** (10 000 tirages ; mêmes énoncés pour toutes les graines ; écart moyenné sur les graines), puis on applique une **correction de Holm sur les 94 écarts à la fois**. On trace aussi chaque écart en fonction de la **taille du backbone** : c'est la question centrale de l'orientation « petits modèles ».
+
+Calcul : `analysis/scale_stats.py` (≈ 5 min, CPU). Le notebook relit ses tableaux et ne le relance que s'ils manquent.
+""")
+code(r"""
+import scale_stats
+if not (TAB / "stats_cells.csv").exists():
+    scale_stats.main()
+SC = pd.read_csv(TAB / "stats_cells.csv"); ST = pd.read_csv(TAB / "scale_trend.csv")
+s = pd.DataFrame([{"comparaison": c, "cellules": len(g), "Δ mF1 moyen (pp)": fr(g.delta_mf1.mean(), "+.1f"),
+    "écart > 0": int((g.delta_mf1 > 0).sum()),
+    "significatifs en faveur (Holm)": int((g.significatif_holm & (g.delta_mf1 > 0)).sum()),
+    "significatifs en défaveur (Holm)": int((g.significatif_holm & (g.delta_mf1 < 0)).sum()),
+    "Δ exactitude (pp)": fr(g.delta_acc.mean(), "+.1f")} for c, g in SC.groupby("comparaison", sort=False)]).set_index("comparaison")
+display(Markdown("**Écarts appariés sur la grille gelée, correction de Holm sur l'ensemble :**")); display(s)
+m = SC[SC.dataset == "meld"].pivot_table(index="model", columns="comparaison", values="delta_mf1")
+m = m.loc[sorted(m.index, key=lambda k: scale_stats.PARAMS_B[k])]
+m.index = [f"{scale_stats.SHORT[k]} ({fr(scale_stats.PARAMS_B[k], '.2f')}B)" for k in m.index]
+display(Markdown("**MELD : écart moyen par backbone (pp de macro-F1), du plus petit au plus grand :**")); display(m.round(1))
+t = ST.rename(columns={"pente_pp_par_doublement": "pente (pp par doublement)", "spearman_rho": "ρ de Spearman", "spearman_p": "p"})
+for _c, _f in [("pente (pp par doublement)", "+.2f"), ("ρ de Spearman", "+.2f"), ("p", ".3f")]:
+    t[_c] = t[_c].map(lambda x: fr(x, _f))
+display(Markdown("**Tendance avec la taille (décodeurs ; jeux couverts par au moins 3 tailles, écart centré par jeu) :**"))
+display(t[["comparaison", "portée", "cellules", "tailles", "pente (pp par doublement)", "ρ de Spearman", "p"]].round(3))
+display(Image(str(ROOT / "paper/figs/fig17_scale.png"), width=950))
+""")
+md(r"""
+**Lecture.**
+- **Avec un test valide, les conclusions tiennent.** L'attention bat la moyenne des tokens dans les 10 cellules, toutes significatives après Holm (+14,8 pp). Les prototypes ne battent **jamais** significativement les multi-têtes (1 cellule positive sur 26, 4 défaites significatives). La perte d'UniMER n'apporte **aucun** gain significatif de macro-F1 : ses 5 écarts significatifs sont des pertes (4 sur DailyDialog, 1 sur MELD).
+- **Les prototypes ancrés battent ceux d'UniMER dans 10 cellules sur 10** (3 significatives), mais pas les multi-têtes (aucune).
+- **La taille ne change rien au pooling entre 0,27B et 1,5B** : l'avantage de l'attention reste entre 14 et 18 pp, l'écart prototypes − multi-têtes reste négatif.
+- **Seul le coût de la perte diminue avec la taille** (+0,5 pp par doublement, ρ = 0,42, p = 0,02). Attention : 4 tailles seulement, et des cellules non indépendantes (plusieurs poolings par backbone). C'est une indication, pas une loi : plus le modèle est petit, plus la perte d'UniMER lui coûte.
+- **Piège évité** : DailyDialog n'a tourné qu'avec les deux plus petits backbones. L'inclure dans la tendance ferait croire à un fort effet de la taille, qui n'est en fait qu'un effet de composition. La tendance ne retient donc que les jeux couverts par au moins trois tailles.
+""")
+
+md(r"""
+### 9.11 Régler τ sans regarder les énoncés évalués
+
+Au §9.9, τ = 1 corrige trop, et la meilleure valeur n'était visible que sur le test. Les runs n'enregistrent pas les logits du dev ; on fait donc une **validation croisée sur le test** : on coupe le test en deux moitiés au hasard, on choisit τ sur l'une (grille 0 à 2, pas 0,125, critère macro-F1), on mesure sur l'autre, puis on inverse ; 20 découpages. Les références (CE seule, τ = 1, perte d'UniMER) sont mesurées sur exactement les mêmes moitiés.
+
+Calcul : `analysis/crossfit_tau.py` (≈ 10 s, CPU).
+""")
+code(r"""
+import crossfit_tau
+if not (TAB / "crossfit_tau_cells.csv").exists():
+    crossfit_tau.main()
+CF = pd.read_csv(TAB / "crossfit_tau_cells.csv"); CFR = pd.read_csv(TAB / "crossfit_tau_runs.csv")
+t = CF.groupby("dataset")[["ce", "tau1", "cross", "unimer", "acc_ce", "acc_cross", "acc_unimer"]].mean().round(1)
+t["τ choisi (médiane)"] = CFR.groupby("dataset").tau_choisi.median().map(lambda x: fr(x, ".2f"))
+t.columns = ["mF1 CE", "mF1 τ = 1", "mF1 τ réglé", "mF1 perte UniMER", "exact. CE", "exact. τ réglé", "exact. perte UniMER", "τ choisi (médiane)"]
+display(Markdown("**Moitié du test non vue au réglage ; moyenne sur backbones, poolings et graines (%) :**")); display(t)
+from scipy.stats import binomtest
+_r = []
+for a, b, lab in [("cross", "ce", "τ réglé − CE"), ("cross", "unimer", "τ réglé − perte UniMER"), ("cross", "tau1", "τ réglé − τ = 1")]:
+    d = (CF[a] - CF[b]).dropna(); k = int((d > 0).sum())
+    _r.append({"comparaison": lab, "cellules": len(d), "positives": k, "Δ moyen (pp)": fr(d.mean(), "+.2f"),
+               "Δ médian (pp)": fr(d.median(), "+.2f"), "test des signes": _pv(binomtest(k, len(d)).pvalue)})
+display(pd.DataFrame(_r).set_index("comparaison"))
+display(Image(str(ROOT / "paper/figs/fig18_crossfit_tau.png"), width=850))
+""")
+md(r"""
+**Lecture.**
+- **Réglée honnêtement, la correction après coup bat la CE dans 36 cellules sur 39** (+1,0 pp de macro-F1 en moyenne, de +0,2 sur EmoryNLP à +3,2 sur DailyDialog) **et la perte d'UniMER dans 35 sur 39** (+3,6 pp ; hors DailyDialog, +0,1 à +1,6), en coûtant moins d'exactitude (MELD : 53,4 % contre 45,3 %).
+- **τ ≈ 0,5 sur les quatre jeux** : la moitié de la correction théorique. C'est cohérent avec la sur-correction de τ = 1 et de la perte d'UniMER.
+- **Prudence** : les cellules ne sont pas indépendantes (plusieurs poolings par backbone), et les deux moitiés viennent de la même distribution. Un vrai dev reste préférable (à faire : enregistrer ses logits).
+""")
+
+md(r"""
+### 9.12 Ensembles de petits modèles
+
+Deux façons de combiner des prédictions, toujours à partir des logits de test enregistrés (moyenne des probabilités) :
+- **Ensemble de graines** : plusieurs têtes entraînées avec des graines différentes sur le **même backbone gelé**. Le passage dans le backbone est partagé : le surcoût se limite à quelques petites têtes.
+- **Ensemble de backbones** : plusieurs petits backbones, chacun avec sa tête (même pooling, même perte, même graine). Le coût d'inférence est à peu près la somme des paramètres des backbones.
+
+Calcul : `analysis/ensembles.py` (≈ 30 s, CPU).
+""")
+code(r"""
+import ensembles
+if not (TAB / "ensembles_tests.csv").exists():
+    ensembles.main()
+ES = pd.read_csv(TAB / "ensembles_seeds.csv"); EB = pd.read_csv(TAB / "ensembles_backbones.csv"); ET = pd.read_csv(TAB / "ensembles_tests.csv")
+t = ES[ES.loss.isin(["ce", "unimer"])].groupby(["dataset", "loss"]).agg(cellules=("gain_mf1", "size"),
+      positives=("gain_mf1", lambda x: int((x > 0).sum())), gain_mF1_pp=("gain_mf1", "mean")).round(2)
+display(Markdown(f"**Ensembles de graines : gain de macro-F1 sur la tête seule** (toutes pertes : {int((ES.gain_mf1 > 0).sum())} cellules positives sur {len(ES)}, gain moyen {fr(ES.gain_mf1.mean(), '+.2f')} pp)")); display(t)
+b = EB[(EB.dataset == "meld") & (EB["pool"] == "multihead") & (EB.loss == "ce")].sort_values("mf1", ascending=False)
+display(Markdown("**MELD, multi-têtes, CE : modèles seuls et 5 meilleurs ensembles de backbones (moyenne sur 3 graines) :**"))
+_b = pd.concat([b[b.k == 1], b[b.k > 1].head(5)])[["combo", "params_B", "mf1", "acc"]].set_index("combo")
+_b["params_B"] = _b.params_B.map(lambda x: fr(x, ".2f")); _b.columns = ["paramètres (B)", "macro-F1", "exactitude"]
+display(_b.round(1))
+display(Markdown("**Comparaisons clés (MELD, CE ; bootstrap apparié sur les énoncés, 10 000 tirages) :**"))
+_e = ET.set_index(["pool", "comparaison"]).copy()
+for _c in ["delta_mf1", "ic_bas", "ic_haut"]:
+    _e[_c] = _e[_c].map(lambda x: fr(x, "+.2f"))
+_e["p_boot"] = _e.p_boot.map(lambda x: fr(x, ".4f"))
+_e.columns = ["Δ macro-F1 (pp)", "IC bas", "IC haut", "p"]
+display(_e)
+display(Image(str(ROOT / "paper/figs/fig19_ensembles.png"), width=900))
+""")
+md(r"""
+**Lecture.**
+- **Les ensembles de graines sont le gain le moins cher** : +1,6 pp de macro-F1 en moyenne, positif dans 83 cellules sur 85. C'est autant que le gain revendiqué pour les prototypes (+1,4 pp), pour quelques petites têtes de plus. Le gain est plus fort avec la perte d'UniMER (+1,7 à +2,2 pp hors DailyDialog) qu'avec la CE (+1,0 à +1,3), signe que cette perte rend les têtes plus instables d'une graine à l'autre.
+- **Les ensembles de backbones sont peu rentables.** Gemma-270M + Qwen-0,5B (0,76B) font jeu égal avec Qwen-1,5B seul (−0,3 pp, IC [−2,5 ; +1,9]) et battent le meilleur des deux (+1,9 pp, IC [+0,7 ; +3,1]). Mais Gemma-1B seul (42,7) fait presque aussi bien que le meilleur ensemble de 4 backbones (43,2, pour 3,4B). Sur les autres jeux, l'ensemble de tous les backbones ne gagne pas plus de 0,9 pp sur le meilleur d'entre eux.
+- **Conclusion pratique** : sur un petit modèle gelé, moyenner quelques têtes est presque gratuit et rapporte autant qu'un changement d'architecture ; pour aller plus loin, mieux vaut choisir le bon backbone que d'en empiler plusieurs.
+""")
+
+md(r"""
 ## 10. Conclusions et suite
 
-**Établi à ce stade (petits modèles, backbone gelé, 3 à 5 graines)**
+**Comment les petits modèles (0,27B à 1,5B, texte seul) réagissent à UniMER**
+- **L'attention les aide, le reste de la recette non.** +14,8 pp de macro-F1 grâce à l'attention, significatif partout ; aucun gain significatif des prototypes ni de la perte (§9.10).
+- **Rien ne change avec la taille dans cette plage**, sauf le coût de la perte, un peu plus faible pour les plus grands (§9.10).
+- **La langue compte bien plus que la méthode** (§6, §9.4).
+- **Les échecs ont des causes identifiables et des corrections simples** : ancrer les têtes (§9.1), ne pas cumuler pondération, lissage et KL (§9.5), corriger les priors après coup plutôt que dans la perte (§9.9) ; avec τ ≈ 0,5 réglé honnêtement, cette correction bat la perte d'UniMER dans 35 cellules sur 39 (§9.11).
+- **Le gain le moins cher vient des ensembles de graines** : +1,6 pp en moyennant quelques têtes sur le même backbone gelé ; combiner plusieurs backbones rapporte peu (§9.12).
+
+**Détail**
 1. **Le pooling par prototypes n'apporte rien** par rapport à une attention multi-têtes standard. Le résultat est le même pour 5 backbones et 4 jeux de données, et les prototypes sont plus souvent légèrement en dessous (test des signes ci-dessus). L'ablation de l'article, sur une seule graine, ne permettait pas de voir ça.
 2. **Ce n'est pas propre à Gemma (Q1)** : mêmes conclusions pour Qwen et XLM-R. La taille du backbone aide un peu ; le pooling, non.
 3. **La perte anti-déséquilibre de l'article sur-corrige** : mF1 inchangé, mais −10 à −12 points d'exactitude sur MELD, et le modèle prédit trop les classes rares ; sur DailyDialog, l'exactitude s'effondre sous 2 % (§9.4–9.5). Un *logit adjustment* fait aussi bien sans ce coût.
 4. **Changer de jeu de données (Q2)** fait varier les scores de 15 à 41 de mF1, surtout selon la langue, mais ne fait apparaître aucun gain des prototypes, même sur les jeux très déséquilibrés.
-5. **Questions complémentaires (§9)** : des prototypes *réellement* ancrés à leur classe réparent le déficit d'UniMER, mais ne dépassent pas l'attention multi-têtes ; les prototypes d'UniMER font moins bien sur les classes rares ; sur un corpus très déséquilibré (DailyDialog), la perte de l'article s'effondre (96 % de prédictions *fear*), à cause du cumul des poids avec le lissage et le terme KL, et non des poids eux-mêmes ; à capacité égale, les prototypes ne rattrapent toujours pas les multi-têtes ; enfin, **point en faveur de la perte** : elle corrige la surconfiance des têtes sur M3ED et EmoryNLP (calibration presque parfaite), mais va trop loin sur MELD (§9.8).
+5. **Approfondissements (§9)** : des prototypes *réellement* ancrés à leur classe réparent le déficit d'UniMER, mais ne dépassent pas l'attention multi-têtes ; les prototypes d'UniMER font moins bien sur les classes rares ; sur un corpus très déséquilibré (DailyDialog), la perte de l'article s'effondre (96 % de prédictions *fear*), à cause du cumul des poids avec le lissage et le terme KL, et non des poids eux-mêmes ; à capacité égale, les prototypes ne rattrapent toujours pas les multi-têtes ; enfin, **point en faveur de la perte** : elle corrige la surconfiance des têtes sur M3ED et EmoryNLP (calibration presque parfaite), mais va trop loin sur MELD (§9.8).
 6. **Groupes démographiques (Q3, §7 et §9.7)** : léger désavantage pour les énoncés d'hommes dans MELD, identique pour les 5 backbones, mais confondu avec les quelques personnages principaux (non significatif avec un bootstrap par locuteur) ; rien sur le genre dans M3ED, et des groupes d'âge trop petits pour conclure. Entraîner sur un seul groupe ne crée pas d'avantage pour ce groupe.
 
-**Limites** : backbones gelés et petits (≤ 1,5B, contre 12B dans l'article), texte seul, 3 graines pour la plupart des cellules. L'entraînement par groupe (Q3) n'a été fait que sur Gemma-3-1B.
+**Limites**
+- **Portée** : petits modèles (≤ 1,5B) en texte seul ; rien sur UniMER à 12B avec vidéo.
+- **Plage de tailles étroite** : quatre décodeurs sous 2B, pas d'extrapolation possible.
+- **Backbone gelé** pour presque tous les runs ; le seul LoRA (Gemma-270M, 1 époque) est instable.
+- **3 graines** par cellule (5 pour Gemma-270M sur MELD), compensées en partie par le bootstrap sur les énoncés.
+- **τ de la correction après coup** : réglé sur une moitié du test et évalué sur l'autre (§9.11), car les logits du dev n'ont pas été enregistrés ; un vrai dev serait préférable.
+- **Ensembles** : coût approché par la somme des paramètres, sans mesure de latence ; ensembles de backbones évalués à graine égale seulement.
+- **Grille incomplète** : Qwen-1,5B et XLM-R sur MELD seul, DailyDialog sur deux backbones, AkaCE exclu des tests (non redistribuable). L'entraînement par groupe (Q3) n'a été fait que sur Gemma-3-1B.
 
-**Suite**
-- Confirmer avec LoRA et de plus gros backbones (Gemma-3-4B/12B) sur GPU : le notebook `colab/UniMER_colab.ipynb` est prêt.
-- Analyse multimodale (descriptions générées) et IEMOCAP (licence à demander).
+**Suite, par priorité**
+1. Tailles 3–4B à backbone gelé (Qwen2.5-3B, Gemma-3-4B, Llama-3.2-3B) : un GPU de 12 Go suffit.
+2. Un LoRA stable à 1B, perte d'UniMER contre entropie croisée, 3 graines, plusieurs époques.
+3. Enregistrer les logits du dev et passer à 10 graines : confirmer τ sur un vrai dev, resserrer les tests, mesurer les ensembles au-delà de 5 têtes.
+4. Compléter la grille (tous backbones × tous jeux), puis la tokenisation des langues peu dotées (akan).
+5. Plus tard : analyse multimodale (descriptions générées) et IEMOCAP (licence à demander).
 """)
 
 md(r"""
@@ -740,6 +907,8 @@ python -m unimer_repro.train --help                       # §3 sous-ensemble CP
 bash scripts/run_meld_full.sh                             # §4 MELD complet LoRA
 bash scripts/tierA_extract.sh && python scripts/tierA_driver.py   # §5–7 grille gelée
 python analysis/tierA_summary.py                          # synthèse
+python analysis/posthoc_la.py && python analysis/scale_stats.py   # §9.9 et §9.10 (CPU, sans données)
+python analysis/crossfit_tau.py && python analysis/ensembles.py    # §9.11 et §9.12 (CPU, sans données)
 python paper/make_figures.py && (cd paper && tectonic main.tex)   # papier intermédiaire
 ```
 """)

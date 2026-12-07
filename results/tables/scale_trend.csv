@@ -1,0 +1,11 @@
+comparaison,portée,jeux,cellules,tailles,pente_pp_par_doublement,spearman_rho,spearman_p
+attention − moyenne,"jeux à ≥ 3 tailles, centré par jeu",meld,8,4,0.4194,0.244,0.5604
+attention − moyenne,MELD,meld,8,4,0.4194,0.244,0.5604
+prototypes − multi-têtes,"jeux à ≥ 3 tailles, centré par jeu","emorynlp,m3ed,meld",20,4,0.1527,0.2163,0.3597
+prototypes − multi-têtes,MELD,meld,8,4,0.0082,0.1952,0.6432
+ancrés − prototypes,"jeux à ≥ 3 tailles, centré par jeu",meld,8,4,0.1234,0.0976,0.8182
+ancrés − prototypes,MELD,meld,8,4,0.1234,0.0976,0.8182
+ancrés − multi-têtes,"jeux à ≥ 3 tailles, centré par jeu",meld,8,4,0.1167,0.0488,0.9087
+ancrés − multi-têtes,MELD,meld,8,4,0.1167,0.0488,0.9087
+perte UniMER − CE,"jeux à ≥ 3 tailles, centré par jeu","emorynlp,m3ed,meld",30,4,0.5024,0.4197,0.021
+perte UniMER − CE,MELD,meld,18,4,0.3587,0.326,0.1867

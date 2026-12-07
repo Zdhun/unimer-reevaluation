@@ -1,4 +1,54 @@
-# Plan de recherche : réévaluer UniMER (Qin & Anastasiu, EMNLP 2026)
+# Plan de recherche : les petits modèles de langue face à UniMER (Qin & Anastasiu, EMNLP 2026)
+
+## Réorientation (décembre 2026)
+
+**Nouvelle question :** *comment des petits modèles de langue (0,27B à 1,5B paramètres), en texte seul, réagissent-ils à la recette d'UniMER (pooling par prototypes de classe, perte anti-déséquilibre) pour la reconnaissance d'émotions dans les conversations ?*
+
+**Pourquoi ce recadrage.** L'ancien angle (« réévaluer UniMER ») exposait l'article au reproche « vous n'avez pas reproduit à 12B avec vidéo ». Le nouvel angle fait de nos contraintes (petits modèles, texte seul) l'objet même de l'étude, avec une motivation pratique : déploiement à faible coût, laboratoires sans GPU de 80 Go, langues peu dotées. L'article d'UniMER présente ses composants comme indépendants du backbone : s'ils apportent quelque chose, cela doit se voir à petite échelle.
+
+**Titre de travail :** *Que deviennent les recettes des grands LLM à petite échelle ? Les petits modèles de langue face à UniMER pour la reconnaissance d'émotions en texte seul* (en anglais pour la soumission : *How Do Small Language Models Respond to UniMER? A Text-Only Study of Prototype Pooling and Imbalance-Aware Losses for Emotion Recognition in Conversation*).
+
+**Lieu visé :** ACL Findings, ou un atelier (efficacité, langues peu dotées, résultats négatifs). Le main track demanderait au moins des points à 3–4B et un LoRA stable à 1B (voir « Suite »). Calendrier ARR à vérifier.
+
+### Questions et état (tout repose sur les expériences déjà faites ; aucune nouvelle donnée)
+
+| | Question | Réponse actuelle | Où (papier / notebook) |
+|---|---|---|---|
+| **Q1** | Les composants d'UniMER aident-ils les petits modèles ? | L'attention oui (+14,8 pp, 10/10 significatifs après Holm) ; prototypes et perte non (aucun gain significatif sur 26 et 38 cellules) | §5, §6.1, §6.2, §8 / §4, §5, §9.10 |
+| **Q2** | L'effet change-t-il avec la taille (0,27B → 1,5B) ? | Non pour le pooling ; le coût de la perte baisse légèrement (+0,5 pp par doublement, p = 0,02, cellules non indépendantes) | §8 / §9.10 |
+| **Q3** | Tient-il d'un jeu et d'une langue à l'autre ? | Aucun gain des prototypes sur 5 jeux ; la langue domine (14 à 42 de mF1) ; pas de lien avec le déséquilibre, même à 492:1 | §6.3 / §6, §9.4 |
+| **Q4** | Pourquoi les échecs, et comment les corriger ? | Têtes non ancrées (ancrées : 10/10 contre UniMER, au niveau des multi-têtes) ; effondrement de la perte = cumul poids + lissage + KL ; effet de la perte ≈ décalage des priors ; avec τ ≈ 0,5 réglé sur une moitié du test, la correction après coup bat la perte d'UniMER dans 35 cellules sur 39 (+3,6 pp) et la CE dans 36 sur 39 (+1,0 pp). Ensembles de graines : +1,6 pp presque gratuit (83/85) ; ensembles de backbones peu rentables | §7, §9 / §9.1, §9.5, §9.6, §9.9, §9.11, §9.12 |
+| **Q5** | Écarts selon le genre ou l'âge ? | Faibles, venant des données, indépendants du pooling ; MELD : genre confondu avec les personnages | §6.4 / §7, §9.7 |
+
+La réanalyse des chiffres publiés (meilleure graine contre run unique, déséquilibre de M3ED faux) reste dans l'introduction comme motivation.
+
+### Nouveauté (recherche rapide, décembre 2026, non exhaustive)
+
+Aucun article trouvé qui étudie la réaction de petits LLM à une recette ERC conçue pour de grands modèles. Le plus proche : **Kashif et al. (2026, atelier CAS, ACL Anthology `2026.cas-1.8`)**, qui étudie l'entraînement de transformers en ERC (gel de couches, PEFT, déséquilibre des classes) : à lire en entier, citer et distinguer (eux : choix d'entraînement génériques ; nous : une méthode publiée précise, ses composants, l'effet de la taille et un test statistique valide). À refaire avant soumission : recherche ACL Anthology / arXiv sur « small language model » + « emotion recognition in conversation ».
+
+### Limites assumées
+
+- Petits modèles (≤ 1,5B) et texte seul : rien sur UniMER à 12B avec vidéo.
+- Quatre tailles de décodeurs : pas d'extrapolation de la courbe de taille.
+- Backbone gelé pour presque tous les runs ; seul LoRA : Gemma-270M sur 1 époque (instable).
+- 3 graines par cellule (5 pour Gemma-270M sur MELD) ; compensé en partie par le bootstrap sur les énoncés.
+- τ de la correction des priors : réglé sur une moitié du test et évalué sur l'autre (pas de logits de dev) ; honnête, mais un vrai dev reste préférable.
+- Ensembles : coût approché par la somme des paramètres, sans mesure de latence.
+- Grille incomplète : Qwen-1,5B et XLM-R sur MELD seul ; DailyDialog sur deux backbones ; AkaCE exclu des tests (prédictions non redistribuables).
+- Papier encore en français : à traduire pour ARR.
+
+### Suite, par priorité
+
+1. **Tailles 3–4B à backbone gelé** (Qwen2.5-3B, Gemma-3-4B, Llama-3.2-3B) : 2 à 3 jours, GPU 12 Go suffisant.
+2. **LoRA stable à 1B**, perte d'UniMER contre CE, 3 graines, plusieurs époques : 1 à 2 jours GPU.
+3. **Enregistrer les logits du dev et passer à 10 graines** (têtes gelées, ~30 s par run) : confirmer τ sur un vrai dev, resserrer les tests, mesurer les ensembles de graines au-delà de 5 têtes.
+4. Compléter la grille (tous backbones × tous jeux).
+5. Tokenisation des langues peu dotées (akan) : facteur probablement plus limitant que la méthode.
+6. Traduction en anglais et mise au format ARR.
+
+---
+
+## Plan initial (novembre 2026, conservé pour l'historique)
 
 **Objectif :** soumettre un article long à ACL (via ARR, à vérifier sur le calendrier ARR en vigueur).
 **Point de départ :** l'article `multimodal_emnlp_2026.pdf`, le notebook CPU `UniMER_CPU_demo_FR.ipynb`, le TP GPU `TP_UniMER_MELD.ipynb` et l'énoncé `Enonce_Projet_UniMER_CPU.docx`.

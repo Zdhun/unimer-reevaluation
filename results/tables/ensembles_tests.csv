@@ -1,0 +1,11 @@
+pool,comparaison,delta_mf1,ic_bas,ic_haut,p_boot
+multihead,"Gemma-270M + Qwen-0,5B (0,76B) − Qwen-1,5B (1,54B)",-0.3328,-2.5122,1.8931,0.7678
+multihead,"Gemma-270M + Qwen-0,5B + Gemma-1B (1,76B) − Qwen-1,5B (1,54B)",0.4608,-1.5502,2.4867,0.64
+multihead,"Gemma-270M + Qwen-0,5B − meilleur des deux seuls (Qwen-0,5B)",1.9409,0.6583,3.1159,0.0044
+multihead,"4 décodeurs (3,3B) − Qwen-1,5B",2.0784,0.3575,3.8781,0.014
+multihead,"5 backbones (3,9B) − Qwen-1,5B",1.6721,-0.213,3.4843,0.08
+anchored,"Gemma-270M + Qwen-0,5B (0,76B) − Qwen-1,5B (1,54B)",-2.5109,-4.5532,-0.4653,0.0174
+anchored,"Gemma-270M + Qwen-0,5B + Gemma-1B (1,76B) − Qwen-1,5B (1,54B)",-0.0993,-2.1213,1.983,0.936
+anchored,"Gemma-270M + Qwen-0,5B − meilleur des deux seuls (Qwen-0,5B)",0.6724,-0.5611,1.9764,0.2842
+anchored,"4 décodeurs (3,3B) − Qwen-1,5B",0.8007,-0.902,2.4716,0.3486
+anchored,"5 backbones (3,9B) − Qwen-1,5B",0.2429,-1.5706,2.0057,0.7808
