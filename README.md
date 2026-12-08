@@ -1,4 +1,5 @@
 # Réévaluation d'UniMER (pooling par prototypes de classe pour la reconnaissance d'émotions)
+Clément Morin - Victor Mazloum - Bastian Martin Dereuddre
 
 **Point d'entrée unique : [`UniMER_reevaluation.ipynb`](UniMER_reevaluation.ipynb)** — tout le travail, figures et tableaux recalculés depuis `results/`. Le §0 résume les verdicts et les chiffres clés.
 
